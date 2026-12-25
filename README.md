@@ -20,22 +20,24 @@ firestore.rules
 ## Çalıştırma
 
 ```
+flutter pub get
+flutter run
+```
+
+Uygulama Render'daki sunucuyu kullanır: https://splitway-server.onrender.com
+
+Sunucu kodunu değiştirirken bilgisayardaki sunucuyla denemek için:
+
+```
 cd server
 npm install
 npm start
 ```
 
-Ayrı bir terminalde proje klasöründe:
+Ayrı bir terminalde, Android emülatörü için (gerçek telefonda `10.0.2.2` yerine bilgisayarın IP adresi yazılır):
 
 ```
-flutter pub get
-flutter run
-```
-
-Android emülatörü bilgisayardaki sunucuyu kendisi bulur (`10.0.2.2:3000`). Gerçek telefonda veya yayındaki sunucuyla adresi verin:
-
-```
-flutter run --dart-define=API_BASE_URL=http://BILGISAYAR_IP:3000
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
 ```
 
 ## Testler
@@ -59,10 +61,8 @@ Her satır ayrı bir terminalde, proje klasöründe çalıştırılır:
 ```
 firebase emulators:start --only auth,firestore
 npm --prefix server run start:emulator
-flutter run -d chrome --dart-define=USE_EMULATORS=true --dart-define=API_BASE_URL=http://localhost:3001
+flutter run -d chrome --dart-define=USE_EMULATORS=true
 ```
-
-Android emülatöründe adres `http://10.0.2.2:3001` olur.
 
 - `npm --prefix server run seed` örnek verileri yükler: 3 kullanıcı, 1 grup (kod `DEMO26`), 5 yer, 8 harcama. Hesaplar: `ali@test.com`, `ayse@test.com`, `can@test.com`, şifre `test1234`.
 - `npm --prefix server run test:emulator` güvenlik kurallarını ve sunucuyu uçtan uca dener.
@@ -78,11 +78,7 @@ Ayarlar `render.yaml` içindedir.
 3. `FIREBASE_SERVICE_ACCOUNT` sorulunca `serviceAccountKey.json` dosyasının **içeriğinin tamamını** yapıştırın.
 4. Kurulum bitince `https://SUNUCU-ADRESI/api/health` adresi `{"status":"ok"}` göstermeli.
 
-Uygulamayı yayındaki sunucuyla açmak için:
-
-```
-flutter run --dart-define=API_BASE_URL=https://SUNUCU-ADRESI
-```
+Adres değişirse `lib/core/constants.dart` içindeki varsayılanı güncelleyin.
 
 Ücretsiz sunucu 15 dakika istek almazsa uykuya geçer ve yaklaşık 1 dakikada uyanır. Demodan 2 dakika önce `/api/health` adresini açın.
 

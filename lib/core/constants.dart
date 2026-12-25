@@ -8,11 +8,14 @@ final String localHost =
 
 const _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-/// Express sunucusunun adresi. Değiştirmek için:
-/// `flutter run --dart-define=API_BASE_URL=https://sunucu-adresi`
-final String apiBaseUrl = _apiBaseUrl.isEmpty
-    ? 'http://$localHost:3000'
-    : _apiBaseUrl;
+/// Express sunucusunun adresi. Varsayılan Render'daki sunucudur, emülatör
+/// modunda ise yerel test sunucusu. Değiştirmek için:
+/// `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000`
+final String apiBaseUrl = _apiBaseUrl.isNotEmpty
+    ? _apiBaseUrl
+    : useEmulators
+    ? 'http://$localHost:3001'
+    : 'https://splitway-server.onrender.com';
 
 /// Gerçek Firebase yerine yerel emülatörlere bağlanır:
 /// `flutter run --dart-define=USE_EMULATORS=true`

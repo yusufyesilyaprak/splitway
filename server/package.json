@@ -7,7 +7,10 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test": "jest"
+    "start:emulator": "node scripts/emulator.js index.js",
+    "seed": "node scripts/emulator.js scripts/seed.js",
+    "test": "jest",
+    "test:emulator": "node scripts/emulator.js tests/emulator/run.js"
   },
   "engines": {
     "node": ">=22"
@@ -21,6 +24,8 @@
     "world-countries": "^5.1.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.1",
     "jest": "^30.5.2",
     "supertest": "^7.3.2"
   }

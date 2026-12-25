@@ -55,3 +55,6 @@ node_modules/
 
 # Kotlin derleyicisi
 /android/.kotlin/
+
+# Visual Studio
+.vs/

@@ -1,7 +1,7 @@
 // Firebase Admin SDK bağlantısı. Kimlik bilgisi şu sırayla aranır:
-//  1. FIREBASE_SERVICE_ACCOUNT ortam değişkeni (Render'da JSON içeriği)
-//  2. server/serviceAccountKey.json (yerel geliştirme, git'e eklenmez)
-//  3. Hiçbiri: yalnızca Firebase emülatörleriyle çalışır
+//  1. Emülatör modu: anahtar hiç okunmaz, gerçek projeye bağlanılamaz
+//  2. FIREBASE_SERVICE_ACCOUNT ortam değişkeni (Render'da JSON içeriği)
+//  3. server/serviceAccountKey.json (yerel geliştirme, git'e eklenmez)
 const fs = require('fs');
 const path = require('path');
 const { initializeApp, cert } = require('firebase-admin/app');
@@ -10,19 +10,25 @@ const { getFirestore } = require('firebase-admin/firestore');
 
 const keyPath = path.join(__dirname, 'serviceAccountKey.json');
 
+const projectId = process.env.FIREBASE_PROJECT_ID || 'splitway-3a8f6';
+
 function options() {
+  const emulators = [process.env.FIRESTORE_EMULATOR_HOST, process.env.FIREBASE_AUTH_EMULATOR_HOST];
+  if (emulators.some(Boolean)) {
+    // Sadece biri ayarlıysa diğeri gerçek projeye giderdi.
+    if (!emulators.every(Boolean)) throw new Error('İki emülatör adresi birlikte verilmeli');
+    return { projectId };
+  }
   if (process.env.FIREBASE_SERVICE_ACCOUNT) {
     return { credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) };
   }
   if (fs.existsSync(keyPath)) {
     return { credential: cert(JSON.parse(fs.readFileSync(keyPath, 'utf8'))) };
   }
-  if (!process.env.FIRESTORE_EMULATOR_HOST) {
-    console.warn(
-      'UYARI: serviceAccountKey.json bulunamadı. Grup ve hesaplaşma istekleri çalışmayacak.',
-    );
-  }
-  return { projectId: process.env.FIREBASE_PROJECT_ID || 'splitway-3a8f6' };
+  console.warn(
+    'UYARI: serviceAccountKey.json bulunamadı. Grup ve hesaplaşma istekleri çalışmayacak.',
+  );
+  return { projectId };
 }
 
 const app = initializeApp(options());

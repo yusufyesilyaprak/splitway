@@ -46,6 +46,29 @@ cd server
 npm test
 ```
 
+## Yerel test ortamı (gerçek Firebase'e dokunmaz)
+
+Firebase emülatörleri **Java 25 veya üstü** ister. Java'nız eskiyse IntelliJ içindekini sadece o terminal için kullanabilirsiniz (klasör adı sürüme göre değişir):
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\JetBrains\IntelliJ IDEA 2026.2.1\jbr"; $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+```
+
+Her satır ayrı bir terminalde, proje klasöründe çalıştırılır:
+
+```
+firebase emulators:start --only auth,firestore
+npm --prefix server run start:emulator
+flutter run -d chrome --dart-define=USE_EMULATORS=true --dart-define=API_BASE_URL=http://localhost:3001
+```
+
+Android emülatöründe adres `http://10.0.2.2:3001` olur.
+
+- `npm --prefix server run seed` örnek verileri yükler: 3 kullanıcı, 1 grup (kod `DEMO26`), 5 yer, 8 harcama. Hesaplar: `ali@test.com`, `ayse@test.com`, `can@test.com`, şifre `test1234`.
+- `npm --prefix server run test:emulator` güvenlik kurallarını ve sunucuyu uçtan uca dener.
+
+İkisi de emülatördeki eski veriyi siler. Emülatör kapanınca veriler kaybolur.
+
 ## Sunucu API
 
 `/api/health` dışındaki her istek `Authorization: Bearer <Firebase ID token>` ister. Hata biçimi: `{ "error": "mesaj" }`

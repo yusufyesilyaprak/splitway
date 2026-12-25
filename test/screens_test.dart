@@ -1,0 +1,144 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+
+import 'fakes.dart';
+
+Finder field(String label) => find.widgetWithText(TextFormField, label);
+
+http.Response json(Object body) =>
+    http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
+
+Future<void> openGroup(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('İtalya turu'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('giriş: doğrulama, hatalı şifre, başarılı giriş ve çıkış', (
+    tester,
+  ) async {
+    await tester.pumpWidget(fakeApp(auth: FakeAuthService()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Giriş yap'));
+    await tester.pumpAndSettle();
+    expect(find.text('E-posta boş bırakılamaz'), findsOneWidget);
+
+    await tester.enterText(field('E-posta'), 'ali@test.com');
+    await tester.enterText(field('Şifre'), 'yanlis');
+    await tester.tap(find.text('Giriş yap'));
+    await tester.pumpAndSettle();
+    expect(find.text('E-posta veya şifre hatalı'), findsOneWidget);
+
+    await tester.enterText(field('Şifre'), 'dogru-sifre');
+    await tester.tap(find.text('Giriş yap'));
+    await tester.pumpAndSettle();
+    expect(find.text('İtalya turu'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Çıkış yap'));
+    await tester.pumpAndSettle();
+    expect(find.text('Giriş yap'), findsOneWidget);
+  });
+
+  testWidgets('yer: filtre, gidildi işareti ve ülke seçerek ekleme', (
+    tester,
+  ) async {
+    final firestore = FakeFirestoreService();
+    await tester.pumpWidget(
+      fakeApp(
+        firestore: firestore,
+        api: (_) async => json([
+          {'name': 'Fransa', 'code': 'FR', 'currency': 'EUR', 'flagUrl': ''},
+        ]),
+      ),
+    );
+    await openGroup(tester);
+
+    await tester.tap(find.text('Gidildi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Roma'), findsNothing);
+    expect(find.text('Atina'), findsOneWidget);
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    expect(firestore.savedPlaces.single.visited, isFalse);
+
+    await tester.tap(find.text('Yer ekle'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Yer adı'), 'Paris');
+    await tester.enterText(field('Ülke'), 'fra');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fransa'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Kaydet'));
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    expect(firestore.savedPlaces.last.countryCode, 'FR');
+    expect(firestore.savedPlaces.last.currency, 'EUR');
+    expect(find.text('Yer kaydedildi'), findsOneWidget);
+  });
+
+  testWidgets('harcama: yer para birimini seçer, tutar TL\'ye çevrilir', (
+    tester,
+  ) async {
+    final firestore = FakeFirestoreService();
+    await tester.pumpWidget(
+      fakeApp(firestore: firestore, api: (_) async => json({'result': 1103.8})),
+    );
+    await openGroup(tester);
+    await tester.tap(find.text('Harcamalar'));
+    await tester.pumpAndSettle();
+    expect(find.text('17.457,15 ₺'), findsOneWidget);
+
+    await tester.tap(find.text('Harcama ekle'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Başlık'), 'Yemek');
+    await tester.tap(find.text('Yer (isteğe bağlı)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Roma').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Tutar'), '20');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.text('≈ 1.103,80 ₺'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Kaydet'));
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    final saved = firestore.savedExpenses.single;
+    expect(
+      (saved.currency, saved.amountTry, saved.placeId),
+      ('EUR', 1103.8, 'p1'),
+    );
+  });
+
+  testWidgets('sunucu kapalıyken hesaplaşma cihazda yapılır', (tester) async {
+    await tester.pumpWidget(fakeApp());
+    await openGroup(tester);
+    await tester.tap(find.text('Harcamalar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hesaplaş'));
+    await tester.pumpAndSettle();
+    expect(find.text('Can → Ali'), findsOneWidget);
+    expect(find.textContaining('bu cihazda yapıldı'), findsOneWidget);
+  });
+
+  testWidgets('tablette liste iki sütun olur', (tester) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(fakeApp());
+    await openGroup(tester);
+    expect(
+      tester.getTopLeft(find.text('Roma')).dx,
+      lessThan(tester.getTopLeft(find.text('Atina')).dx),
+    );
+  });
+}

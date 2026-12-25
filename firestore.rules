@@ -1,0 +1,169 @@
+rules_version = '2';
+
+// ===============================================================
+// Veri modeli
+// ===============================================================
+// users/{uid}                  -> sadece sahibi okur (e-posta içerir)
+//   name: string (1-50), email: string, createdAt: timestamp (değişmez)
+//
+// groups/{groupId}             -> sadece üyeler okur
+//   name: string (1-50)        -> sahip değiştirebilir
+//   ownerId, inviteCode, memberIds, createdAt -> istemciden değiştirilemez
+//   memberNames: map<uid,string> -> herkes sadece kendi adını değiştirebilir
+//   Katılma, üye çıkarma ve grup silme Express sunucusundan (Admin SDK) yapılır.
+//
+// groups/{groupId}/places/{placeId}       -> üyeler okur ve yazar
+//   name, country, countryCode, currency, flagUrl, note: string
+//   priority: int (1-3), visited: bool, createdBy: uid, createdAt: timestamp
+//
+// groups/{groupId}/expenses/{expenseId}   -> üyeler okur ve ekler,
+//                                            ekleyen veya grup sahibi değiştirir
+//   title, currency: string, amount, amountTry: number (> 0)
+//   paidBy: uid (grup üyesi), placeId: string | null
+//   createdBy: uid, createdAt, date: timestamp
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ---------- Yardımcı fonksiyonlar ----------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+    function groupData(groupId) {
+      return get(/databases/$(db)/documents/groups/$(groupId)).data;
+    }
+    function isMember(groupId) {
+      return isAuthenticated() && request.auth.uid in groupData(groupId).memberIds;
+    }
+    function isText(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+    function isAmount(value) {
+      return value is number && value > 0 && value <= 1000000000;
+    }
+    // Alan kümesi birebir aynı olmalı: ne eksik ne fazla.
+    function hasExactly(data, fields) {
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
+    }
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    function unchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ---------- Veri doğrulayıcılar (create ve update'te kullanılır) ----------
+    function isValidUser(data) {
+      return hasExactly(data, ['name', 'email', 'createdAt'])
+        && isText(data.name, 1, 50)
+        && data.email == request.auth.token.email
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlace(data) {
+      return hasExactly(data, ['name', 'country', 'countryCode', 'currency', 'flagUrl',
+                               'note', 'priority', 'visited', 'createdBy', 'createdAt'])
+        && isText(data.name, 1, 80)
+        && isText(data.country, 1, 80)
+        && isText(data.countryCode, 0, 2)
+        && isText(data.currency, 0, 3)
+        && isText(data.flagUrl, 0, 200)
+        && (data.flagUrl == '' || data.flagUrl.matches('^https://flagcdn[.]com/.*'))
+        && isText(data.note, 0, 500)
+        && data.priority is int && data.priority >= 1 && data.priority <= 3
+        && data.visited is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExpense(data, groupId) {
+      return hasExactly(data, ['title', 'amount', 'currency', 'amountTry', 'paidBy',
+                               'placeId', 'createdBy', 'createdAt', 'date'])
+        && isText(data.title, 1, 80)
+        && isAmount(data.amount)
+        && isAmount(data.amountTry)
+        && data.currency is string && data.currency.matches('^[A-Z]{3}$')
+        && (data.currency != 'TRY' || data.amountTry == data.amount)
+        && data.paidBy in groupData(groupId).memberIds
+        && (data.placeId == null || isText(data.placeId, 1, 128))
+        && data.createdAt is timestamp
+        && data.date is timestamp;
+    }
+
+    // ---------- Kullanıcı profili ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isValidUser(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && isValidUser(request.resource.data)
+        && unchanged(['createdAt']);
+    }
+
+    // ---------- Gruplar ----------
+    match /groups/{groupId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.memberIds;
+
+      // Grubu kuran kişi tek üye ve sahip olur, başkasını ekleyemez.
+      allow create: if isAuthenticated()
+        && hasExactly(request.resource.data, ['name', 'ownerId', 'inviteCode', 'memberIds',
+                                              'memberNames', 'createdAt'])
+        && isText(request.resource.data.name, 1, 50)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.inviteCode is string
+        && request.resource.data.inviteCode.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.memberNames.keys().hasOnly([request.auth.uid])
+        && isText(request.resource.data.memberNames[request.auth.uid], 1, 50)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isAuthenticated() && (
+        // Sahip sadece grup adını değiştirebilir.
+        (resource.data.ownerId == request.auth.uid
+          && changedOnly(['name'])
+          && isText(request.resource.data.name, 1, 50))
+        ||
+        // Üye sadece kendi görünen adını değiştirebilir.
+        (request.auth.uid in resource.data.memberIds
+          && changedOnly(['memberNames'])
+          && request.resource.data.memberNames.diff(resource.data.memberNames)
+               .affectedKeys().hasOnly([request.auth.uid])
+          && isText(request.resource.data.memberNames[request.auth.uid], 1, 50))
+      );
+
+      // delete kuralı yok: silme sunucudan yapılır, alt koleksiyonlar da temizlenir.
+
+      match /places/{placeId} {
+        allow read, delete: if isMember(groupId);
+        allow create: if isMember(groupId)
+          && isValidPlace(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if isMember(groupId)
+          && isValidPlace(request.resource.data)
+          && unchanged(['createdBy', 'createdAt']);
+      }
+
+      match /expenses/{expenseId} {
+        function canEdit() {
+          return isMember(groupId)
+            && (resource.data.createdBy == request.auth.uid
+                || groupData(groupId).ownerId == request.auth.uid);
+        }
+        allow read: if isMember(groupId);
+        allow create: if isMember(groupId)
+          && isValidExpense(request.resource.data, groupId)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if canEdit()
+          && isValidExpense(request.resource.data, groupId)
+          && unchanged(['createdBy', 'createdAt']);
+        allow delete: if canEdit();
+      }
+    }
+  }
+}

@@ -1,17 +1,71 @@
-# splitway
+# Splitway
 
-A new Flutter project.
+Arkadaş grupları için ortak gidilecek yerler listesi, gezi bütçesi ve borç hesaplaşması.
 
-## Getting Started
+**Teknolojiler:** Flutter, Provider, Firebase Auth, Cloud Firestore, Node.js (Express), Frankfurter API
 
-This project is a starting point for a Flutter application.
+```
+lib/        Flutter uygulaması (core, models, services, providers, screens, widgets, utils)
+test/       Flutter testleri
+server/     Express sunucusu ve testleri
+firestore.rules
+```
 
-A few resources to get you started if this is your first Flutter project:
+## İlk kurulum
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+1. [Firebase konsolunda](https://console.firebase.google.com/project/splitway-3a8f6) **Authentication → Email/Password** yöntemini açın ve bir **Firestore** veritabanı oluşturun.
+2. Güvenlik kurallarını yükleyin: `firebase deploy --only firestore:rules`
+3. *Proje Ayarları → Hizmet Hesapları → Yeni özel anahtar* ile inen dosyayı `server/serviceAccountKey.json` olarak kaydedin. Bu dosya `.gitignore` içindedir, **GitHub'a yüklenmemeli** ve ekip içinde özelden paylaşılmalıdır.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Çalıştırma
+
+```
+cd server
+npm install
+npm start
+```
+
+Ayrı bir terminalde proje klasöründe:
+
+```
+flutter pub get
+flutter run
+```
+
+Android emülatörü bilgisayardaki sunucuyu kendisi bulur (`10.0.2.2:3000`). Gerçek telefonda veya yayındaki sunucuyla adresi verin:
+
+```
+flutter run --dart-define=API_BASE_URL=http://BILGISAYAR_IP:3000
+```
+
+## Testler
+
+```
+flutter test
+cd server
+npm test
+```
+
+## Sunucu API
+
+`/api/health` dışındaki her istek `Authorization: Bearer <Firebase ID token>` ister. Hata biçimi: `{ "error": "mesaj" }`
+
+| Metot | Yol | Cevap | Hatalar |
+|---|---|---|---|
+| GET | `/api/health` | `{ status }` | |
+| POST | `/api/groups/join` `{ code }` | `{ groupId, name }` | 400, 404, 409 |
+| DELETE | `/api/groups/:id/members/:uid` | 204 | 400, 403, 404, 409 |
+| DELETE | `/api/groups/:id` | 204 | 403, 404 |
+| GET | `/api/groups/:id/settlement` | `{ total, perPerson, transfers }` | 403, 404 |
+| GET | `/api/convert?from&to&amount` | `{ from, to, amount, rate, result }` | 400, 502 |
+| GET | `/api/countries?q` | `[{ name, code, currency, flagUrl }]` | 400 |
+
+## Yol haritasından farklar
+
+- **REST Countries yerine `/api/countries`:** v3.1 kapatıldı, v5 API anahtarı istiyor. Ülke verisi sunucudaki `world-countries` paketinden, bayraklar flagcdn.com'dan gelir. Türkçe arama da çalışır.
+- **Frankfurter adresi** `api.frankfurter.dev/v1` oldu.
+- **`flutter_secure_storage` kullanılmadı:** Firebase Auth oturumu kendisi saklar ve token'ı yeniler. Ayrı bir kopya eskir ve fazladan risk olur.
+- **Grup silme sunucuda:** Firestore bir belgeyi silince alt koleksiyonları silmez, yerler ve harcamalar sahipsiz kalırdı.
+- **Harcama ödemiş üye çıkarılamaz (409):** yoksa hesaplaşma tutmaz.
+- **`users` belgesini sadece sahibi okur:** içinde e-posta var. Üye adları grubun `memberNames` alanından gelir.
+- **Flutter projesi `app/` yerine depo kökünde.**

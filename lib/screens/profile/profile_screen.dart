@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/auth_provider.dart';
+import '../../utils/validators.dart';
+import '../../widgets/dialogs.dart';
+import '../../widgets/loading_button.dart';
+import '../../widgets/responsive.dart';
+
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late final _name = TextEditingController(
+    text: context.read<AuthProvider>().userName,
+  );
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.updateName(_name.text.trim());
+    if (mounted) showMessage(context, ok ? 'İsim güncellendi' : auth.error!);
+  }
+
+  Future<void> _logout() async {
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.logout();
+    if (!mounted) return;
+    ok ? Navigator.pop(context) : showMessage(context, auth.error!);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profil')),
+      body: Form(
+        key: _formKey,
+        child: FormBody(
+          children: [
+            Text(auth.currentUser?.email ?? '', textAlign: TextAlign.center),
+            TextFormField(
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'İsim'),
+              validator: Validators.name,
+            ),
+            LoadingButton(
+              label: 'Kaydet',
+              isLoading: auth.isLoading,
+              onPressed: _save,
+            ),
+            TextButton.icon(
+              onPressed: auth.isLoading ? null : _logout,
+              icon: const Icon(Icons.logout),
+              label: const Text('Çıkış yap'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

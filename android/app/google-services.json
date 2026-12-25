@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "159862626902",
+    "project_id": "splitway-3a8f6",
+    "storage_bucket": "splitway-3a8f6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:159862626902:android:c0dc4447a5f910b53639f7",
+        "android_client_info": {
+          "package_name": "com.example.splitway"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAwFNEoISc5BjebzdrK6SL6u0EotzPo83g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

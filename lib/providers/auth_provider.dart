@@ -1,0 +1,105 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart' show User;
+import 'package:flutter/foundation.dart';
+
+import '../core/exceptions.dart';
+import '../services/auth_service.dart';
+import '../services/firestore_service.dart';
+
+/// Oturum durumunu tutar ve değişince ekranlara haber verir.
+class AuthProvider extends ChangeNotifier {
+  AuthProvider(this._auth, this._firestore) {
+    _subscription = _auth.userChanges.listen((user) {
+      _user = user;
+      _isReady = true;
+      notifyListeners();
+    });
+  }
+
+  final AuthService _auth;
+  final FirestoreService _firestore;
+  late final StreamSubscription<User?> _subscription;
+
+  User? _user;
+  bool _isReady = false;
+  bool _isLoading = false;
+  String? _error;
+
+  User? get currentUser => _user;
+
+  /// Kayıtlı oturum okunana kadar false.
+  bool get isReady => _isReady;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+
+  String get uid => _user?.uid ?? '';
+  String get userName => switch (_user?.displayName) {
+    final name? when name.isNotEmpty => name,
+    _ => 'İsimsiz',
+  };
+
+  // Aşağıdaki işlemler başarılıysa true döner, değilse mesaj [error]'dadır.
+
+  Future<bool> register(String name, String email, String password) =>
+      _run(() async {
+        await _auth.register(name, email, password);
+        await _ensureProfile(name);
+      });
+
+  Future<bool> login(String email, String password) => _run(() async {
+    await _auth.login(email, password);
+    await _ensureProfile(_auth.currentUser?.displayName ?? 'İsimsiz');
+  });
+
+  Future<bool> resetPassword(String email) =>
+      _run(() => _auth.resetPassword(email));
+
+  Future<bool> updateName(String name) => _run(() async {
+    await _ensureProfile(name);
+    await _firestore.updateUserName(uid, name);
+    await _auth.updateName(name);
+  });
+
+  Future<bool> logout() => _run(_auth.logout);
+
+  void clearError() {
+    if (_error == null) return;
+    _error = null;
+    notifyListeners();
+  }
+
+  /// Hesap açıldıysa profil belgesi yazılamasa bile giriş engellenmez,
+  /// belge bir sonraki girişte yeniden denenir.
+  Future<void> _ensureProfile(String name) async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    try {
+      await _firestore.ensureUser(user.uid, name, user.email ?? '');
+    } on AppException catch (e) {
+      debugPrint('Profil belgesi yazılamadı: $e');
+    }
+  }
+
+  Future<bool> _run(Future<void> Function() action) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      await action();
+      return true;
+    } on AppException catch (e) {
+      _error = e.message;
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}

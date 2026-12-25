@@ -46,3 +46,12 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Sunucu
+node_modules/
+/server/.env
+/server/serviceAccountKey.json
+*-firebase-adminsdk-*.json
+
+# Kotlin derleyicisi
+/android/.kotlin/

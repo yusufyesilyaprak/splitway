@@ -69,6 +69,23 @@ Android emülatöründe adres `http://10.0.2.2:3001` olur.
 
 İkisi de emülatördeki eski veriyi siler. Emülatör kapanınca veriler kaybolur.
 
+## Sunucuyu Render'a yükleme
+
+Ayarlar `render.yaml` içindedir.
+
+1. [render.com](https://render.com) üzerinde GitHub ile hesap açın.
+2. **New → Blueprint** ile bu depoyu seçin.
+3. `FIREBASE_SERVICE_ACCOUNT` sorulunca `serviceAccountKey.json` dosyasının **içeriğinin tamamını** yapıştırın.
+4. Kurulum bitince `https://SUNUCU-ADRESI/api/health` adresi `{"status":"ok"}` göstermeli.
+
+Uygulamayı yayındaki sunucuyla açmak için:
+
+```
+flutter run --dart-define=API_BASE_URL=https://SUNUCU-ADRESI
+```
+
+Ücretsiz sunucu 15 dakika istek almazsa uykuya geçer ve yaklaşık 1 dakikada uyanır. Demodan 2 dakika önce `/api/health` adresini açın.
+
 ## Sunucu API
 
 `/api/health` dışındaki her istek `Authorization: Bearer <Firebase ID token>` ister. Hata biçimi: `{ "error": "mesaj" }`

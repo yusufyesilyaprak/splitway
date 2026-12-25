@@ -12,6 +12,16 @@ const keyPath = path.join(__dirname, 'serviceAccountKey.json');
 
 const projectId = process.env.FIREBASE_PROJECT_ID || 'splitway-3a8f6';
 
+// JSON.parse'ın kendi hatası metnin bir parçasını içerir. Anahtar loglara
+// yazılmasın diye onun yerine kendi mesajımızı veriyoruz.
+function parseServiceAccount(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('FIREBASE_SERVICE_ACCOUNT geçerli bir JSON değil. Dosyanın tamamını yapıştırın');
+  }
+}
+
 function options() {
   const emulators = [process.env.FIRESTORE_EMULATOR_HOST, process.env.FIREBASE_AUTH_EMULATOR_HOST];
   if (emulators.some(Boolean)) {
@@ -20,7 +30,7 @@ function options() {
     return { projectId };
   }
   if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-    return { credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) };
+    return { credential: cert(parseServiceAccount(process.env.FIREBASE_SERVICE_ACCOUNT)) };
   }
   if (fs.existsSync(keyPath)) {
     return { credential: cert(JSON.parse(fs.readFileSync(keyPath, 'utf8'))) };

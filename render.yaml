@@ -1,0 +1,18 @@
+# Render ayarları (Blueprint). Render bu dosyayı okuyup sunucuyu kendisi kurar.
+# Belge: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: splitway-server
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: server # Sadece bu klasördeki değişiklikler yeniden yükleme başlatır
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 26.15.1
+      # Değer burada yazmaz, Render kurulum sırasında panelde sorar.
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false

@@ -2,6 +2,15 @@
 
 Arkadaş grupları için ortak gidilecek yerler listesi, gezi bütçesi ve borç hesaplaşması.
 
+## Neler yapabilir?
+
+- Davet koduyla ortak gezi grubuna katılma
+- Gidilecek yerleri öncelik, not ve ülke bilgisiyle listeleme
+- Farklı para birimlerinde harcama ekleme, tutarı TL'ye çevirme
+- Kimin kime ne kadar ödeyeceğini hesaplama. Kuruş hatası olmaması için hesap tam sayıyla yapılır
+
+Üç kişilik ekip olarak dönem sonu projesi için geliştirildi.
+
 **Teknolojiler:** Flutter, Provider, Firebase Auth, Cloud Firestore, Node.js (Express), Frankfurter API
 
 ```

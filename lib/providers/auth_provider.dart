@@ -33,6 +33,9 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  /// Doğrulanmamış hesap gruplara giremez (AuthGate ve firestore.rules).
+  bool get isEmailVerified => _user?.emailVerified ?? false;
+
   String get uid => _user?.uid ?? '';
   String get userName => switch (_user?.displayName) {
     final name? when name.isNotEmpty => name,
@@ -45,12 +48,24 @@ class AuthProvider extends ChangeNotifier {
       _run(() async {
         await _auth.register(name, email, password);
         await _ensureProfile(name);
+        await _sendFirstVerification();
       });
 
   Future<bool> login(String email, String password) => _run(() async {
     await _auth.login(email, password);
     await _ensureProfile(_auth.currentUser?.displayName ?? 'İsimsiz');
   });
+
+  Future<bool> sendVerificationEmail() => _run(_auth.sendVerificationEmail);
+
+  /// Bağlantı açıldıysa true döner ve AuthGate grupları gösterir.
+  Future<bool> checkEmailVerified() async {
+    final ok = await _run(() async {
+      await _auth.refreshUser();
+      _user = _auth.currentUser;
+    });
+    return ok && isEmailVerified;
+  }
 
   Future<bool> resetPassword(String email) =>
       _run(() => _auth.resetPassword(email));
@@ -78,6 +93,16 @@ class AuthProvider extends ChangeNotifier {
       await _firestore.ensureUser(user.uid, name, user.email ?? '');
     } on AppException catch (e) {
       debugPrint('Profil belgesi yazılamadı: $e');
+    }
+  }
+
+  /// Hesap açıldıysa e-posta gönderilemese bile kayıt başarılı sayılır,
+  /// doğrulama ekranından yeniden gönderilebilir.
+  Future<void> _sendFirstVerification() async {
+    try {
+      await _auth.sendVerificationEmail();
+    } on AppException catch (e) {
+      debugPrint('Doğrulama e-postası gönderilemedi: $e');
     }
   }
 

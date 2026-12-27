@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../groups/groups_screen.dart';
 import 'login_screen.dart';
+import 'verify_email_screen.dart';
 
-/// Oturum açıksa grupları, değilse giriş ekranını gösterir.
+/// Oturum yoksa giriş, e-posta doğrulanmadıysa doğrulama, ikisi de tamamsa
+/// gruplar ekranını gösterir.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -15,8 +17,8 @@ class AuthGate extends StatelessWidget {
     if (!auth.isReady) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    return auth.currentUser == null
-        ? const LoginScreen()
-        : const GroupsScreen();
+    if (auth.currentUser == null) return const LoginScreen();
+    if (!auth.isEmailVerified) return const VerifyEmailScreen();
+    return const GroupsScreen();
   }
 }

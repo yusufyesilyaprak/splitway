@@ -37,7 +37,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _email.text.trim(),
       _password.text,
     );
-    // Alttaki AuthGate artık grupları gösteriyor, bu ekranı kapatmak yeterli.
+    // Alttaki AuthGate artık doğrulama ekranını gösteriyor, bunu kapatmak yeterli.
     if (ok && mounted) Navigator.pop(context);
   }
 

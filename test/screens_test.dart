@@ -51,6 +51,27 @@ void main() {
     expect(find.text('Giriş yap'), findsOneWidget);
   });
 
+  testWidgets('e-posta doğrulanmadan gruplar açılmaz', (tester) async {
+    final auth = FakeAuthService(signedIn: true, linkOpened: false);
+    await tester.pumpWidget(fakeApp(auth: auth));
+    await tester.pumpAndSettle();
+    expect(find.text('E-postanızı doğrulayın'), findsOneWidget);
+    expect(find.text('İtalya turu'), findsNothing);
+
+    await tester.tap(find.text('Yeniden gönder'));
+    await tester.pumpAndSettle();
+    expect(auth.sentEmails, 1);
+
+    await tester.tap(find.text('Doğruladım, devam et'));
+    await tester.pumpAndSettle();
+    expect(find.text('E-posta henüz doğrulanmamış'), findsOneWidget);
+
+    auth.linkOpened = true;
+    await tester.tap(find.text('Doğruladım, devam et'));
+    await tester.pumpAndSettle();
+    expect(find.text('İtalya turu'), findsOneWidget);
+  });
+
   testWidgets('yer: filtre, gidildi işareti ve ülke seçerek ekleme', (
     tester,
   ) async {

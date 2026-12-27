@@ -49,7 +49,7 @@ async function seed() {
   const createdAt = FieldValue.serverTimestamp();
   for (const [uid, name] of Object.entries(USERS)) {
     const email = `${uid}@test.com`;
-    await auth.createUser({ uid, email, password: PASSWORD, displayName: name });
+    await auth.createUser({ uid, email, password: PASSWORD, displayName: name, emailVerified: true });
     await db.collection('users').doc(uid).set({ name, email, createdAt });
   }
 

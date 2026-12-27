@@ -19,7 +19,8 @@ const test = (name, fn) => tests.push([name, fn]);
 
 let env;
 let api;
-const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@test.com` }).firestore();
+const as = (uid, verified = true) =>
+  env.authenticatedContext(uid, { email: `${uid}@test.com`, email_verified: verified }).firestore();
 
 async function token(uid) {
   const res = await fetch(`${AUTH}:signInWithPassword?key=test`, {
@@ -72,6 +73,14 @@ test('yabancı ve oturumsuz kişi hiçbir şey okuyamaz', async () => {
     await assertFails(getDocs(collectionGroup(f, 'expenses')));
     await assertFails(getDoc(doc(f, 'users/ali')));
   }
+});
+test('e-postası doğrulanmamış üye gruba erişemez, sadece kendi profilini görür', async () => {
+  const f = as('ayse', false);
+  await assertFails(getDoc(doc(f, 'groups/demo')));
+  await assertFails(getDocs(collection(f, 'groups/demo/places')));
+  await assertFails(getDocs(collection(f, 'groups/demo/expenses')));
+  await assertFails(addDoc(collection(f, 'groups'), newGroup('ayse')));
+  await assertSucceeds(getDoc(doc(f, 'users/ayse')));
 });
 test('üyeler birbirinin e-postasını okuyamaz', async () => {
   await assertSucceeds(getDoc(doc(as('ali'), 'users/ali')));

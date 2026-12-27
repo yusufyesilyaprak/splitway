@@ -15,7 +15,7 @@ let update;
 let expenses;
 
 const send = (method, url) => request(app)[method](url).set('Authorization', 'Bearer gecerli');
-const loginAs = (uid) => auth.verifyIdToken.mockResolvedValue({ uid });
+const loginAs = (uid) => auth.verifyIdToken.mockResolvedValue({ uid, email_verified: true });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -58,6 +58,10 @@ describe('kimlik doğrulama', () => {
     const res = await send('get', '/api/convert');
     expect(res.status).toBe(401);
     expect(res.body.error).toBeTruthy();
+  });
+  test('e-postası doğrulanmamış hesap 403', async () => {
+    auth.verifyIdToken.mockResolvedValue({ uid: 'ali', email_verified: false });
+    expect((await send('get', '/api/groups/g1/settlement')).status).toBe(403);
   });
 });
 

@@ -13,7 +13,7 @@ firestore.rules
 
 ## İlk kurulum
 
-1. [Firebase konsolunda](https://console.firebase.google.com/project/splitway-3a8f6) **Authentication → Email/Password** yöntemini açın ve bir **Firestore** veritabanı oluşturun.
+1. [Firebase konsolunda](https://console.firebase.google.com/project/splitway-3a8f6) **Authentication → Email/Password** yöntemini açın ve bir **Firestore** veritabanı oluşturun. Kayıt olan kullanıcıya doğrulama e-postası gider, bağlantıyı açmadan gruplara giremez.
 2. Güvenlik kurallarını yükleyin: `firebase deploy --only firestore:rules`
 3. *Proje Ayarları → Hizmet Hesapları → Yeni özel anahtar* ile inen dosyayı `server/serviceAccountKey.json` olarak kaydedin. Bu dosya `.gitignore` içindedir, **GitHub'a yüklenmemeli** ve ekip içinde özelden paylaşılmalıdır.
 
@@ -64,7 +64,7 @@ npm --prefix server run start:emulator
 flutter run -d chrome --dart-define=USE_EMULATORS=true
 ```
 
-- `npm --prefix server run seed` örnek verileri yükler: 3 kullanıcı, 1 grup (kod `DEMO26`), 5 yer, 8 harcama. Hesaplar: `ali@test.com`, `ayse@test.com`, `can@test.com`, şifre `test1234`.
+- `npm --prefix server run seed` örnek verileri yükler: 3 kullanıcı, 1 grup (kod `DEMO26`), 5 yer, 8 harcama. Hesaplar: `ali@test.com`, `ayse@test.com`, `can@test.com`, şifre `test1234`, e-postaları doğrulanmış sayılır. Yeni açılan hesabın doğrulama bağlantısı, emülatörün çalıştığı terminale yazılır.
 - `npm --prefix server run test:emulator` güvenlik kurallarını ve sunucuyu uçtan uca dener.
 
 İkisi de emülatördeki eski veriyi siler. Emülatör kapanınca veriler kaybolur.
@@ -98,7 +98,7 @@ Hesapta borcu görünen kişiye 1, 6 ve 24 saat sonra bildirim gelir. 22:00–10
 
 ## Sunucu API
 
-`/api/health` dışındaki her istek `Authorization: Bearer <Firebase ID token>` ister. Hata biçimi: `{ "error": "mesaj" }`
+`/api/health` dışındaki her istek `Authorization: Bearer <Firebase ID token>` ister. Token yoksa veya geçersizse 401, e-posta doğrulanmamışsa 403 döner. Hata biçimi: `{ "error": "mesaj" }`
 
 | Metot | Yol | Cevap | Hatalar |
 |---|---|---|---|

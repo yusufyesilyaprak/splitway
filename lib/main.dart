@@ -69,10 +69,12 @@ class SplitwayApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => AuthProvider(authService, firestoreService),
         ),
-        // Oturum değişince grupları yeni kullanıcı için dinler.
+        // Oturum değişince grupları yeni kullanıcı için dinler. E-postası
+        // doğrulanmamış kullanıcıya kurallar izin vermediği için beklenir.
         ChangeNotifierProxyProvider<AuthProvider, GroupProvider>(
           create: (_) => GroupProvider(firestoreService, reminderService),
-          update: (_, auth, groups) => groups!..setUser(auth.uid),
+          update: (_, auth, groups) =>
+              groups!..setUser(auth.isEmailVerified ? auth.uid : ''),
         ),
       ],
       child: MaterialApp(

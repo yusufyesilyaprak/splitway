@@ -17,6 +17,10 @@ import 'package:splitway/services/reminder_service.dart';
 
 /// Ekran testleri için Firebase'siz çalışan sahte servisler.
 class FakeUser extends Fake implements User {
+  FakeUser({this.emailVerified = true});
+
+  @override
+  final bool emailVerified;
   @override
   String get uid => 'ali';
   @override
@@ -26,8 +30,12 @@ class FakeUser extends Fake implements User {
 }
 
 class FakeAuthService extends Fake implements AuthService {
-  FakeAuthService({bool signedIn = false})
-    : currentUser = signedIn ? FakeUser() : null;
+  FakeAuthService({bool signedIn = false, this.linkOpened = true})
+    : currentUser = signedIn ? FakeUser(emailVerified: linkOpened) : null;
+
+  /// Kullanıcı e-postadaki doğrulama bağlantısını açtı mı?
+  bool linkOpened;
+  int sentEmails = 0;
 
   final _changes = StreamController<User?>.broadcast();
 
@@ -47,6 +55,13 @@ class FakeAuthService extends Fake implements AuthService {
     }
     _changes.add(currentUser = FakeUser());
   }
+
+  @override
+  Future<void> sendVerificationEmail() async => sentEmails++;
+
+  @override
+  Future<void> refreshUser() async =>
+      currentUser = FakeUser(emailVerified: linkOpened);
 
   @override
   Future<void> logout() async => _changes.add(currentUser = null);

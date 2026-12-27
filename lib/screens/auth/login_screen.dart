@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/validators.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/landmarks.dart';
 import '../../widgets/loading_button.dart';
+import '../../widgets/password_field.dart';
 import '../../widgets/responsive.dart';
 import 'register_screen.dart';
 
@@ -61,65 +64,89 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final theme = Theme.of(context);
-    return Scaffold(
-      body: Form(
-        key: _formKey,
-        child: FormBody(
-          alignment: Alignment.center,
-          children: [
-            Icon(
-              Icons.luggage_outlined,
-              size: 64,
-              color: theme.colorScheme.primary,
-            ),
-            Text(
-              'Splitway',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineLarge?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w700,
+    return AnnotatedRegion(
+      // Koyu gökyüzünün üstünde saat ve pil simgeleri beyaz olsun.
+      value: AppTheme.systemBars,
+      child: Scaffold(
+        body: Form(
+          key: _formKey,
+          child: FormBody(
+            banner: const _WelcomeBanner(),
+            children: [
+              TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'E-posta'),
+                validator: Validators.email,
               ),
-            ),
-            const Text(
-              'Geziyi birlikte planlayın, masrafı adil bölüşün.',
-              textAlign: TextAlign.center,
-            ),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'E-posta'),
-              validator: Validators.email,
-            ),
-            TextFormField(
-              controller: _password,
-              obscureText: true,
-              autofillHints: const [AutofillHints.password],
-              decoration: const InputDecoration(labelText: 'Şifre'),
-              validator: Validators.required,
-              onFieldSubmitted: (_) => _login(),
-            ),
-            if (auth.error != null)
-              Text(
-                auth.error!,
-                style: TextStyle(color: theme.colorScheme.error),
+              PasswordField(
+                controller: _password,
+                autofillHints: const [AutofillHints.password],
+                validator: Validators.required,
+                onSubmitted: _login,
               ),
-            LoadingButton(
-              label: 'Giriş yap',
-              isLoading: auth.isLoading,
-              onPressed: _login,
-            ),
-            TextButton(
-              onPressed: auth.isLoading ? null : _resetPassword,
-              child: const Text('Şifremi unuttum'),
-            ),
-            OutlinedButton(
-              onPressed: auth.isLoading ? null : _openRegister,
-              child: const Text('Hesap oluştur'),
-            ),
-          ],
+              if (auth.error != null)
+                Text(
+                  auth.error!,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              LoadingButton(
+                label: 'Giriş yap',
+                isLoading: auth.isLoading,
+                onPressed: _login,
+              ),
+              TextButton(
+                onPressed: auth.isLoading ? null : _resetPassword,
+                child: const Text('Şifremi unuttum'),
+              ),
+              OutlinedButton(
+                onPressed: auth.isLoading ? null : _openRegister,
+                child: const Text('Hesap oluştur'),
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _WelcomeBanner extends StatelessWidget {
+  const _WelcomeBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: MediaQuery.paddingOf(context).top + 270,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const SkyScene(Landmark.eiffel, sunset: true),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Splitway',
+                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Text(
+                    'Geziyi birlikte planlayın,\nmasrafı adil bölüşün.',
+                    style: TextStyle(color: Colors.white, fontSize: 16),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

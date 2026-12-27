@@ -9,9 +9,11 @@ import 'package:splitway/main.dart';
 import 'package:splitway/models/expense.dart';
 import 'package:splitway/models/group.dart';
 import 'package:splitway/models/place.dart';
+import 'package:splitway/models/settlement.dart';
 import 'package:splitway/services/api_service.dart';
 import 'package:splitway/services/auth_service.dart';
 import 'package:splitway/services/firestore_service.dart';
+import 'package:splitway/services/reminder_service.dart';
 
 /// Ekran testleri için Firebase'siz çalışan sahte servisler.
 class FakeUser extends Fake implements User {
@@ -78,7 +80,7 @@ class FakeFirestoreService extends Fake implements FirestoreService {
       createdBy: 'ayse',
     ),
   ];
-  final expenses = [
+  var expenses = [
     Expense(
       id: 'e1',
       title: 'Otel',
@@ -121,14 +123,33 @@ class FakeFirestoreService extends Fake implements FirestoreService {
       savedExpenses.add(expense);
 }
 
+/// Bildirim kurmaz, hangi grupta ne kadar borç geldiğini kaydeder.
+class FakeReminderService extends Fake implements ReminderService {
+  final debts = <String, double>{};
+  final stopped = <String>[];
+  bool cleared = false;
+
+  @override
+  Future<void> update(Group group, String uid, Settlement settlement) async =>
+      debts[group.id] = settlement.debtOf(uid);
+  @override
+  Future<void> stop(String groupId) async => stopped.add(groupId);
+  @override
+  Future<void> keepOnly(Set<String> groupIds) async {}
+  @override
+  Future<void> clear() async => cleared = true;
+}
+
 /// Sunucu kapalıymış gibi davranan uygulama, [api] ile cevap verilebilir.
 SplitwayApp fakeApp({
   FakeAuthService? auth,
   FakeFirestoreService? firestore,
+  FakeReminderService? reminders,
   MockClientHandler? api,
 }) => SplitwayApp(
   authService: auth ?? FakeAuthService(signedIn: true),
   firestoreService: firestore ?? FakeFirestoreService(),
+  reminderService: reminders ?? FakeReminderService(),
   apiService: ApiService(
     baseUrl: 'http://test',
     getToken: () async => 'token',

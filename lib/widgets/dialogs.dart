@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/exceptions.dart';
+import 'loading_button.dart';
 
 void showMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
@@ -136,9 +137,10 @@ class _TextPromptDialogState extends State<TextPromptDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Vazgeç'),
         ),
-        FilledButton(
-          onPressed: _isLoading ? null : _submit,
-          child: Text(widget.action),
+        LoadingButton(
+          label: widget.action,
+          isLoading: _isLoading,
+          onPressed: _submit,
         ),
       ],
     );

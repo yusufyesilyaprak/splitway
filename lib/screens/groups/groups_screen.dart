@@ -10,7 +10,10 @@ import '../../utils/validators.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
+import '../../widgets/landmarks.dart';
+import '../../widgets/member_avatar.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/scene_app_bar.dart';
 import '../profile/profile_screen.dart';
 import 'group_detail_screen.dart';
 
@@ -55,10 +58,11 @@ class GroupsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GroupProvider>();
+    final name = context.watch<AuthProvider>().userName;
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 20,
-        title: const Text('Gruplarım'),
+      appBar: SceneAppBar(
+        title: 'Gruplarım',
+        landmark: Landmark.hagiaSophia,
         actions: [
           IconButton(
             tooltip: 'Kodla katıl',
@@ -74,13 +78,14 @@ class GroupsScreen extends StatelessWidget {
             ),
           ),
         ],
+        child: Text('Merhaba $name, sıradaki rota neresi?'),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _createGroup(context),
         icon: const Icon(Icons.add),
         label: const Text('Grup oluştur'),
       ),
-      body: _buildBody(provider),
+      body: LandmarkBackground(child: _buildBody(provider)),
     );
   }
 
@@ -114,16 +119,31 @@ class _GroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        title: Text(group.name, style: Theme.of(context).textTheme.titleMedium),
-        subtitle: Text(
-          group.memberIds.map(group.nameOf).join(', '),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+      child: InkWell(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 110,
+              child: SkyScene(Landmark.of(group.id), sunset: true),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 6,
+              ),
+              title: Text(
+                group.name,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              subtitle: Text(
+                group.memberIds.map(group.nameOf).join(', '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: AvatarStack(group: group),
+            ),
+          ],
         ),
-        trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute<void>(

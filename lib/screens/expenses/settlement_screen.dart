@@ -1,16 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/exceptions.dart';
 import '../../models/group.dart';
 import '../../models/settlement.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/firestore_service.dart';
+import '../../services/reminder_service.dart';
 import '../../utils/formatters.dart';
 import '../../utils/settlement_calculator.dart';
+import '../../widgets/dialogs.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
+import '../../widgets/landmarks.dart';
+import '../../widgets/member_avatar.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/scene_app_bar.dart';
 
 /// Kimin kime ne kadar ödeyeceğini gösterir.
 class SettlementScreen extends StatefulWidget {
@@ -25,9 +33,23 @@ class SettlementScreen extends StatefulWidget {
 class _SettlementScreenState extends State<SettlementScreen> {
   late Future<Settlement> _settlement = _load();
   bool _isLocal = false;
+  late final ReminderService _reminders = context.read();
+  late final String _uid = context.read<AuthProvider>().uid;
+
+  /// Hesabı alır ve borcum varsa bu telefona hatırlatma kurar.
+  Future<Settlement> _load() async {
+    final settlement = await _calculate();
+    unawaited(_reminders.update(widget.group, _uid, settlement));
+    return settlement;
+  }
+
+  Future<void> _stopReminders() async {
+    await _reminders.stop(widget.group.id);
+    if (mounted) showMessage(context, 'Bu borcun hatırlatmaları durduruldu');
+  }
 
   /// Hesabı sunucudan ister, sunucu kapalıysa aynı algoritmayı cihazda çalıştırır.
-  Future<Settlement> _load() async {
+  Future<Settlement> _calculate() async {
     final firestore = context.read<FirestoreService>();
     _isLocal = false;
     try {
@@ -43,33 +65,39 @@ class _SettlementScreenState extends State<SettlementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Hesaplaşma')),
-      body: FutureBuilder<Settlement>(
-        future: _settlement,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return ErrorView(
-              message: '${snapshot.error}',
-              onRetry: () => setState(() => _settlement = _load()),
+      appBar: SceneAppBar(
+        title: 'Hesaplaşma',
+        landmark: Landmark.of(widget.group.id),
+        child: Text(widget.group.name),
+      ),
+      body: LandmarkBackground(
+        child: FutureBuilder<Settlement>(
+          future: _settlement,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return ErrorView(
+                message: '${snapshot.error}',
+                onRetry: () => setState(() => _settlement = _load()),
+              );
+            }
+            final settlement = snapshot.data!;
+            if (settlement.transfers.isEmpty) {
+              return const EmptyState(
+                icon: Icons.handshake_outlined,
+                title: 'Hesaplar denk',
+                message: 'Kimsenin kimseye borcu yok.',
+              );
+            }
+            return ResponsiveList(
+              header: _buildSummary(settlement),
+              itemCount: settlement.transfers.length,
+              itemBuilder: (_, i) => _buildTransfer(settlement.transfers[i]),
             );
-          }
-          final settlement = snapshot.data!;
-          if (settlement.transfers.isEmpty) {
-            return const EmptyState(
-              icon: Icons.handshake_outlined,
-              title: 'Hesaplar denk',
-              message: 'Kimsenin kimseye borcu yok.',
-            );
-          }
-          return ResponsiveList(
-            header: _buildSummary(settlement),
-            itemCount: settlement.transfers.length,
-            itemBuilder: (_, i) => _buildTransfer(settlement.transfers[i]),
-          );
-        },
+          },
+        ),
       ),
     );
   }
@@ -84,6 +112,12 @@ class _SettlementScreenState extends State<SettlementScreen> {
       Text('Toplam ${formatMoney(settlement.total)}'),
       if (_isLocal)
         const Text('Sunucuya ulaşılamadı, hesap bu cihazda yapıldı.'),
+      if (settlement.debtOf(_uid) > 0)
+        TextButton.icon(
+          onPressed: _stopReminders,
+          icon: const Icon(Icons.notifications_off_outlined),
+          label: const Text('Ödedim, bana hatırlatma'),
+        ),
     ],
   );
 
@@ -94,6 +128,10 @@ class _SettlementScreenState extends State<SettlementScreen> {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
+            MemberAvatar(group: group, uid: transfer.from),
+            const SizedBox(width: 4),
+            MemberAvatar(group: group, uid: transfer.to),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 '${group.nameOf(transfer.from)} → ${group.nameOf(transfer.to)}',

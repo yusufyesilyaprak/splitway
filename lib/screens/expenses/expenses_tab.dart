@@ -1,15 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_theme.dart';
 import '../../models/expense.dart';
 import '../../models/group.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/firestore_service.dart';
+import '../../services/reminder_service.dart';
 import '../../utils/formatters.dart';
+import '../../utils/settlement_calculator.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/expense_tile.dart';
+import '../../widgets/landmarks.dart';
 import '../../widgets/responsive.dart';
 import 'expense_form_screen.dart';
 import 'settlement_screen.dart';
@@ -26,9 +32,18 @@ class ExpensesTab extends StatefulWidget {
 
 class _ExpensesTabState extends State<ExpensesTab> {
   late final FirestoreService _firestore = context.read();
-  late Stream<List<Expense>> _expenses = _firestore.watchExpenses(
-    widget.group.id,
-  );
+  late Stream<List<Expense>> _expenses = _watch();
+
+  /// Harcamaları dinler. Her değişiklikte borç hatırlatması da güncellenir.
+  Stream<List<Expense>> _watch() {
+    final reminders = context.read<ReminderService>();
+    final uid = context.read<AuthProvider>().uid;
+    return _firestore.watchExpenses(widget.group.id).map((expenses) {
+      final settlement = calculateSettlement(widget.group.memberIds, expenses);
+      unawaited(reminders.update(widget.group, uid, settlement));
+      return expenses;
+    });
+  }
 
   Future<void> _openForm([Expense? expense]) async {
     final saved = await Navigator.push<bool>(
@@ -57,6 +72,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'expenses',
         onPressed: _openForm,
@@ -69,9 +85,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
           if (snapshot.hasError) {
             return ErrorView(
               message: '${snapshot.error}',
-              onRetry: () => setState(
-                () => _expenses = _firestore.watchExpenses(widget.group.id),
-              ),
+              onRetry: () => setState(() => _expenses = _watch()),
             );
           }
           if (!snapshot.hasData) {
@@ -102,7 +116,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
     final canEdit = expense.createdBy == uid || widget.group.isOwner(uid);
     return ExpenseTile(
       expense: expense,
-      payerName: widget.group.nameOf(expense.paidBy),
+      group: widget.group,
       onEdit: canEdit ? () => _openForm(expense) : null,
       onDelete: canEdit ? () => _delete(expense) : null,
     );
@@ -120,35 +134,51 @@ class _TotalCard extends StatelessWidget {
     final theme = Theme.of(context);
     final total = expenses.fold(0.0, (sum, e) => sum + e.amountTry);
     return Card(
-      color: theme.colorScheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Toplam harcama'),
-                  Text(
-                    formatMoney(total),
-                    style: theme.textTheme.headlineSmall,
+      child: Stack(
+        children: [
+          Positioned.fill(child: SkyScene(Landmark.of(group.id))),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Toplam harcama',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      // Büyük tutarlar taşmasın diye yazı sığacak kadar küçülür.
+                      FittedBox(
+                        child: Text(
+                          formatMoney(total),
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            FilledButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => SettlementScreen(group: group),
                 ),
-              ),
-              child: const Text('Hesaplaş'),
+                const SizedBox(width: 12),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.accent,
+                    foregroundColor: AppTheme.navy,
+                  ),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => SettlementScreen(group: group),
+                    ),
+                  ),
+                  child: const Text('Hesaplaş'),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

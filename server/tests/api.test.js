@@ -81,6 +81,10 @@ describe('grup yetkileri', () => {
     expect((await send('delete', '/api/groups/g1/members/ayse')).status).toBe(204);
     expect(update).toHaveBeenCalledTimes(1);
   });
+  test('üye kendisi çıkabilir', async () => {
+    loginAs('ayse');
+    expect((await send('delete', '/api/groups/g1/members/ayse')).status).toBe(204);
+  });
   test('ödeme yapmış üye çıkarılamaz', async () => {
     expenses = [{ paidBy: 'ayse', amountTry: 10 }];
     expect((await send('delete', '/api/groups/g1/members/ayse')).status).toBe(409);

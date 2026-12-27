@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'landmarks.dart';
+
 /// Dar ekranda tek, geniş ekranda iki sütun gösteren liste.
 class ResponsiveList extends StatelessWidget {
   const ResponsiveList({
@@ -18,6 +20,7 @@ class ResponsiveList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth >= wideBreakpoint ? 2 : 1;
@@ -26,7 +29,7 @@ class ResponsiveList extends StatelessWidget {
 
         return ListView.separated(
           // Alttaki boşluk, son satırın + butonunun altında kalmasını önler.
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 96 + bottomInset),
           itemCount: rows + offset,
           separatorBuilder: (_, _) => const SizedBox(height: _gap),
           itemBuilder: (context, index) {
@@ -54,30 +57,33 @@ class ResponsiveList extends StatelessWidget {
 
 /// Form ekranlarının gövdesi: kaydırılabilir ve geniş ekranda ortalanmış.
 class FormBody extends StatelessWidget {
-  const FormBody({
-    super.key,
-    required this.children,
-    this.alignment = Alignment.topCenter,
-  });
+  const FormBody({super.key, required this.children, this.banner});
 
   final List<Widget> children;
-  final Alignment alignment;
+
+  /// Formun üstünde, kenardan kenara duran ve onunla kayan görsel.
+  final Widget? banner;
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Align(
-        alignment: alignment,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 16,
-              children: children,
+    return LandmarkBackground(
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            ?banner,
+            SafeArea(
+              top: false,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 520),
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 16,
+                  children: children,
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

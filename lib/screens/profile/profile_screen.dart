@@ -3,9 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../utils/validators.dart';
+import '../../widgets/avatar.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/landmarks.dart';
 import '../../widgets/loading_button.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/scene_app_bar.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -44,12 +47,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: SceneAppBar(
+        title: 'Profil',
+        landmark: Landmark.pisa,
+        child: Text(auth.currentUser?.email ?? ''),
+      ),
       body: Form(
         key: _formKey,
         child: FormBody(
           children: [
-            Text(auth.currentUser?.email ?? '', textAlign: TextAlign.center),
+            Center(child: AvatarView(Avatar.of(auth.uid), size: 128)),
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,

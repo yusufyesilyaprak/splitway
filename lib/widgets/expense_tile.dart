@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../models/expense.dart';
+import '../models/group.dart';
 import '../utils/formatters.dart';
 import 'item_menu.dart';
+import 'member_avatar.dart';
 
 /// Harcama kartı. [onEdit] ve [onDelete] null ise menü gösterilmez.
 class ExpenseTile extends StatelessWidget {
   const ExpenseTile({
     super.key,
     required this.expense,
-    required this.payerName,
+    required this.group,
     this.onEdit,
     this.onDelete,
   });
 
   final Expense expense;
-  final String payerName;
+  final Group group;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -28,13 +30,15 @@ class ExpenseTile extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(16, 12, canEdit ? 4 : 16, 12),
         child: Row(
           children: [
+            MemberAvatar(group: group, uid: expense.paidBy),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(expense.title, style: theme.textTheme.titleMedium),
                   Text(
-                    '$payerName ödedi · ${formatDate(expense.date)}',
+                    '${group.nameOf(expense.paidBy)} ödedi · ${formatDate(expense.date)}',
                     style: theme.textTheme.bodySmall,
                   ),
                 ],

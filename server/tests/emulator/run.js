@@ -175,7 +175,7 @@ test('sunucu: üye çıkarma yetkisi ve ödeme kontrolü', async () => {
   assert.equal((await call('ali', 'DELETE', '/api/groups/demo/members/can')).status, 409);
   const paid = await db.collection('groups/demo/expenses').where('paidBy', '==', 'can').get();
   await Promise.all(paid.docs.map((d) => d.ref.delete()));
-  assert.equal((await call('ali', 'DELETE', '/api/groups/demo/members/can')).status, 204);
+  assert.equal((await call('can', 'DELETE', '/api/groups/demo/members/can')).status, 204);
   await assertFails(getDoc(groupRef('can')));
 });
 test('sunucu: grup silinince alt koleksiyonlar da silinir', async () => {

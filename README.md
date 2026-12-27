@@ -82,6 +82,20 @@ Adres değişirse `lib/core/constants.dart` içindeki varsayılanı güncelleyin
 
 Ücretsiz sunucu 15 dakika istek almazsa uykuya geçer ve yaklaşık 1 dakikada uyanır. Demodan 2 dakika önce `/api/health` adresini açın.
 
+## Telefona kurma (APK)
+
+```powershell
+flutter build apk --release --split-per-abi
+```
+
+Çıkan `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` dosyası güncel Android telefonların hepsinde çalışır. Dosyayı telefona gönderip açın, sorulursa "bilinmeyen kaynaklardan yükleme" iznini verin. Uygulama Render'daki sunucuya bağlanır, ek ayar gerekmez.
+
+APK'yı hep aynı bilgisayarda derleyin. İmza bilgisayara özeldir, imzası farklı sürüm eskisinin üstüne kurulmaz.
+
+## Borç hatırlatmaları
+
+Hesapta borcu görünen kişiye 1, 6 ve 24 saat sonra bildirim gelir. 22:00–10:00 arasına düşenler 10:00'a kayar. Bildirimi sunucu göndermez, borçlunun telefonu kendisi zamanlar (`lib/services/reminder_service.dart`). Bu yüzden borç oluştuktan sonra borçlunun uygulamayı en az bir kez açması gerekir. Web'de çalışmaz.
+
 ## Sunucu API
 
 `/api/health` dışındaki her istek `Authorization: Bearer <Firebase ID token>` ister. Hata biçimi: `{ "error": "mesaj" }`
@@ -102,6 +116,6 @@ Adres değişirse `lib/core/constants.dart` içindeki varsayılanı güncelleyin
 - **Frankfurter adresi** `api.frankfurter.dev/v1` oldu.
 - **`flutter_secure_storage` kullanılmadı:** Firebase Auth oturumu kendisi saklar ve token'ı yeniler. Ayrı bir kopya eskir ve fazladan risk olur.
 - **Grup silme sunucuda:** Firestore bir belgeyi silince alt koleksiyonları silmez, yerler ve harcamalar sahipsiz kalırdı.
-- **Harcama ödemiş üye çıkarılamaz (409):** yoksa hesaplaşma tutmaz.
+- **Harcama ödemiş üye çıkarılamaz ve çıkamaz (409):** yoksa hesaplaşma tutmaz. Üyeler gruptan kendileri çıkabilir.
 - **`users` belgesini sadece sahibi okur:** içinde e-posta var. Üye adları grubun `memberNames` alanından gelir.
 - **Flutter projesi `app/` yerine depo kökünde.**

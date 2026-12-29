@@ -17,8 +17,8 @@ const flag = (code) => (code ? `https://flagcdn.com/w160/${code.toLowerCase()}.p
 const place = (name, country, countryCode, currency, priority, note = '', visited = false) => ({
   name, country, countryCode, currency, priority, note, visited, flagUrl: flag(countryCode),
 });
-const expense = (title, amount, currency, rate, paidBy, day, placeId = null) => ({
-  title, amount, currency, paidBy, placeId,
+const expense = (title, amount, currency, rate, paidBy, day, category, placeId = null, shop = '') => ({
+  title, shop, category, amount, currency, paidBy, placeId,
   amountTry: Math.round(amount * rate * 100) / 100,
   date: Timestamp.fromDate(new Date(2026, 11, day)),
 });
@@ -31,14 +31,14 @@ const PLACES = {
   atina: place('Atina', 'Yunanistan', 'GR', 'EUR', 2, '', true),
 };
 const EXPENSES = [
-  expense('Uçak bileti', 9000, 'TRY', 1, 'ali', 1),
-  expense('Otel', 240, 'EUR', 55, 'ayse', 2, 'atina'),
-  expense('Akşam yemeği', 60, 'EUR', 55, 'can', 2, 'atina'),
-  expense('Müze', 45, 'EUR', 55, 'ali', 3, 'atina'),
-  expense('Taksi', 20, 'EUR', 55, 'can', 3, 'atina'),
-  expense('Kahvaltı', 750.5, 'TRY', 1, 'ayse', 4),
-  expense('Feribot', 90, 'EUR', 55, 'ali', 4, 'atina'),
-  expense('Market', 1249.99, 'TRY', 1, 'can', 5),
+  expense('Uçak bileti', 9000, 'TRY', 1, 'ali', 1, 'transport'),
+  expense('Otel', 240, 'EUR', 55, 'ayse', 2, 'lodging', 'atina'),
+  expense('Akşam yemeği', 60, 'EUR', 55, 'can', 2, 'food', 'atina', 'Taverna Plaka'),
+  expense('Müze', 45, 'EUR', 55, 'ali', 3, 'activity', 'atina'),
+  expense('Taksi', 20, 'EUR', 55, 'can', 3, 'transport', 'atina'),
+  expense('Kahvaltı', 750.5, 'TRY', 1, 'ayse', 4, 'food'),
+  expense('Feribot', 90, 'EUR', 55, 'ali', 4, 'transport', 'atina'),
+  expense('Market', 1249.99, 'TRY', 1, 'can', 5, 'shopping'),
 ];
 
 async function seed() {

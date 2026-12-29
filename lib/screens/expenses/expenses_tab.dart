@@ -16,6 +16,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/expense_tile.dart';
 import '../../widgets/landmarks.dart';
+import '../../widgets/pop_in.dart';
 import '../../widgets/responsive.dart';
 import 'expense_form_screen.dart';
 import 'settlement_screen.dart';
@@ -34,6 +35,12 @@ class _ExpensesTabState extends State<ExpensesTab> {
   late final FirestoreService _firestore = context.read();
   late Stream<List<Expense>> _expenses = _watch();
 
+  /// Son gelen harcamalar, ilk yüklemeden önce null.
+  Set<String>? _knownIds;
+
+  /// Ekran açıkken eklenen ve henüz animasyonu bitmemiş harcamalar.
+  final _newIds = <String>{};
+
   /// Harcamaları dinler. Her değişiklikte borç hatırlatması da güncellenir.
   Stream<List<Expense>> _watch() {
     final reminders = context.read<ReminderService>();
@@ -41,6 +48,9 @@ class _ExpensesTabState extends State<ExpensesTab> {
     return _firestore.watchExpenses(widget.group.id).map((expenses) {
       final settlement = calculateSettlement(widget.group.memberIds, expenses);
       unawaited(reminders.update(widget.group, uid, settlement));
+      final ids = {for (final expense in expenses) expense.id};
+      _newIds.addAll(ids.difference(_knownIds ?? ids));
+      _knownIds = ids;
       return expenses;
     });
   }
@@ -94,6 +104,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
           final expenses = snapshot.data!;
           if (expenses.isEmpty) {
             return const EmptyState(
+              landmark: Landmark.galata,
               icon: Icons.receipt_long_outlined,
               title: 'Henüz harcama yok',
               message:
@@ -114,11 +125,16 @@ class _ExpensesTabState extends State<ExpensesTab> {
     // Aynı kural firestore.rules içinde de var, burada sadece menüyü gizliyoruz.
     final uid = context.read<AuthProvider>().uid;
     final canEdit = expense.createdBy == uid || widget.group.isOwner(uid);
-    return ExpenseTile(
-      expense: expense,
-      group: widget.group,
-      onEdit: canEdit ? () => _openForm(expense) : null,
-      onDelete: canEdit ? () => _delete(expense) : null,
+    return PopIn(
+      key: ValueKey(expense.id),
+      enabled: _newIds.contains(expense.id),
+      onEnd: () => _newIds.remove(expense.id),
+      child: ExpenseTile(
+        expense: expense,
+        group: widget.group,
+        onEdit: canEdit ? () => _openForm(expense) : null,
+        onDelete: canEdit ? () => _delete(expense) : null,
+      ),
     );
   }
 }

@@ -57,6 +57,7 @@ Settlement calculateSettlement(List<String> memberIds, List<Expense> expenses) {
     total: total / 100,
     perPerson: (total / members.length).round() / 100,
     transfers: transfers,
+    paid: paid.map((id, amount) => MapEntry(id, amount / 100)),
   );
 }
 

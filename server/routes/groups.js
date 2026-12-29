@@ -18,6 +18,7 @@ router.post('/join', async (req, res) => {
   const { uid } = req.user;
   const userSnap = await db.collection('users').doc(uid).get();
   const name = userSnap.data()?.name || req.user.name || 'İsimsiz';
+  const avatar = userSnap.data()?.avatar; // Seçilmediyse yok
 
   // Transaction: okuma ile yazma arasında grup değişirse işlem baştan denenir.
   const result = await db.runTransaction(async (tx) => {
@@ -33,6 +34,7 @@ router.post('/join', async (req, res) => {
       doc.ref,
       'memberIds', FieldValue.arrayUnion(uid),
       new FieldPath('memberNames', uid), name,
+      ...(avatar ? [new FieldPath('memberAvatars', uid), avatar] : []),
     );
     return { groupId: doc.id, name: group.name };
   });
@@ -59,6 +61,7 @@ router.delete('/:id/members/:uid', async (req, res) => {
   await ref.update(
     'memberIds', FieldValue.arrayRemove(uid),
     new FieldPath('memberNames', uid), FieldValue.delete(),
+    new FieldPath('memberAvatars', uid), FieldValue.delete(),
   );
   res.status(204).end();
 });

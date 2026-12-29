@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/place.dart';
 import 'flag_image.dart';
 import 'item_menu.dart';
+import 'landmarks.dart';
 
 const Map<int, String> priorityLabels = {1: 'Düşük', 2: 'Orta', 3: 'Yüksek'};
 
@@ -26,45 +27,57 @@ class PlaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
-        child: Row(
-          children: [
-            Checkbox(
-              value: place.visited,
-              semanticLabel: '${place.name} gidildi',
-              onChanged: (value) => onVisitedChanged(value ?? false),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 84,
+            // Gidilen yerin kapağı gün batımına döner.
+            child: SkyScene(
+              Landmark.ofPlace(place.name, place.countryCode),
+              sunset: place.visited,
             ),
-            FlagImage(url: place.flagUrl),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    place.name,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      decoration: place.visited
-                          ? TextDecoration.lineThrough
-                          : null,
-                    ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
+            child: Row(
+              children: [
+                Checkbox(
+                  value: place.visited,
+                  semanticLabel: '${place.name} gidildi',
+                  onChanged: (value) => onVisitedChanged(value ?? false),
+                ),
+                FlagImage(url: place.flagUrl),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        place.name,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          decoration: place.visited
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                      Text(
+                        '${place.country} · ${priorityLabels[place.priority]} öncelik',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      if (place.note.isNotEmpty)
+                        Text(
+                          place.note,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
                   ),
-                  Text(
-                    '${place.country} · ${priorityLabels[place.priority]} öncelik',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  if (place.note.isNotEmpty)
-                    Text(
-                      place.note,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                ],
-              ),
+                ),
+                ItemMenu(onEdit: onEdit, onDelete: onDelete),
+              ],
             ),
-            ItemMenu(onEdit: onEdit, onDelete: onDelete),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

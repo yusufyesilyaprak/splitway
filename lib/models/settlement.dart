@@ -19,11 +19,15 @@ class Settlement {
     required this.total,
     required this.perPerson,
     required this.transfers,
+    this.paid = const {},
   });
 
   final double total;
   final double perPerson;
   final List<Transfer> transfers;
+
+  /// Her üyenin ödediği toplam (TL).
+  final Map<String, double> paid;
 
   /// Kişinin toplam borcu, yoksa 0.
   double debtOf(String uid) => transfers
@@ -37,5 +41,10 @@ class Settlement {
       for (final item in map['transfers'] as List)
         Transfer.fromMap(item as Map<String, dynamic>),
     ],
+    paid: {
+      for (final MapEntry(:key, :value)
+          in (map['paid'] as Map<String, dynamic>? ?? const {}).entries)
+        key: (value as num).toDouble(),
+    },
   );
 }

@@ -5,11 +5,13 @@ rules_version = '2';
 // ===============================================================
 // users/{uid}                  -> sadece sahibi okur (e-posta içerir)
 //   name: string (1-50), email: string, createdAt: timestamp (değişmez)
+//   avatar: string (isteğe bağlı, listedeki 10 isimden biri)
 //
 // groups/{groupId}             -> sadece üyeler okur (e-postası doğrulanmış)
 //   name: string (1-50)        -> sahip değiştirebilir
 //   ownerId, inviteCode, memberIds, createdAt -> istemciden değiştirilemez
 //   memberNames: map<uid,string> -> herkes sadece kendi adını değiştirebilir
+//   memberAvatars: map<uid,string> (isteğe bağlı) -> herkes sadece kendi avatarını değiştirebilir
 //   Katılma, üye çıkarma ve grup silme Express sunucusundan (Admin SDK) yapılır.
 //
 // groups/{groupId}/places/{placeId}       -> üyeler okur ve yazar
@@ -18,6 +20,8 @@ rules_version = '2';
 //
 // groups/{groupId}/expenses/{expenseId}   -> üyeler okur ve ekler,
 //                                            ekleyen veya grup sahibi değiştirir
+//   shop: string (isteğe bağlı, 0-80, dükkân adı)
+//   category: string (isteğe bağlı, listedeki 6 türden biri)
 //   title, currency: string, amount, amountTry: number (> 0)
 //   paidBy: uid (grup üyesi), placeId: string | null
 //   createdBy: uid, createdAt, date: timestamp
@@ -53,6 +57,11 @@ service cloud.firestore {
     function hasExactly(data, fields) {
       return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
     }
+    // Aynı liste lib/widgets/avatar.dart içinde de var.
+    function isAvatar(value) {
+      return value in ['deniz', 'elif', 'mert', 'zeynep', 'kerem',
+                       'defne', 'bora', 'ada', 'emre', 'melis'];
+    }
     function changedOnly(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
@@ -62,7 +71,9 @@ service cloud.firestore {
 
     // ---------- Veri doğrulayıcılar (create ve update'te kullanılır) ----------
     function isValidUser(data) {
-      return hasExactly(data, ['name', 'email', 'createdAt'])
+      return data.keys().hasAll(['name', 'email', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'createdAt', 'avatar'])
+        && (!('avatar' in data) || isAvatar(data.avatar))
         && isText(data.name, 1, 50)
         && data.email == request.auth.token.email
         && data.createdAt is timestamp;
@@ -84,9 +95,15 @@ service cloud.firestore {
     }
 
     function isValidExpense(data, groupId) {
-      return hasExactly(data, ['title', 'amount', 'currency', 'amountTry', 'paidBy',
-                               'placeId', 'createdBy', 'createdAt', 'date'])
+      return data.keys().hasAll(['title', 'amount', 'currency', 'amountTry', 'paidBy',
+                                 'placeId', 'createdBy', 'createdAt', 'date'])
+        && data.keys().hasOnly(['title', 'shop', 'category', 'amount', 'currency', 'amountTry',
+                                'paidBy', 'placeId', 'createdBy', 'createdAt', 'date'])
         && isText(data.title, 1, 80)
+        && (!('shop' in data) || isText(data.shop, 0, 80)) // Eski kayıtlarda yok
+        // Aynı liste lib/models/expense_category.dart içinde de var.
+        && (!('category' in data) || data.category in
+            ['food', 'transport', 'lodging', 'shopping', 'activity', 'other'])
         && isAmount(data.amount)
         && isAmount(data.amountTry)
         && data.currency is string && data.currency.matches('^[A-Z]{3}$')
@@ -114,8 +131,13 @@ service cloud.firestore {
 
       // Grubu kuran kişi tek üye ve sahip olur, başkasını ekleyemez.
       allow create: if isVerified()
-        && hasExactly(request.resource.data, ['name', 'ownerId', 'inviteCode', 'memberIds',
-                                              'memberNames', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'ownerId', 'inviteCode', 'memberIds',
+                                                'memberNames', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'ownerId', 'inviteCode', 'memberIds',
+                                                 'memberNames', 'memberAvatars', 'createdAt'])
+        && (!('memberAvatars' in request.resource.data)
+            || (request.resource.data.memberAvatars.keys().hasOnly([request.auth.uid])
+                && isAvatar(request.resource.data.memberAvatars[request.auth.uid])))
         && isText(request.resource.data.name, 1, 50)
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.inviteCode is string
@@ -137,6 +159,13 @@ service cloud.firestore {
           && request.resource.data.memberNames.diff(resource.data.memberNames)
                .affectedKeys().hasOnly([request.auth.uid])
           && isText(request.resource.data.memberNames[request.auth.uid], 1, 50))
+        ||
+        // Üye sadece kendi avatarını değiştirebilir. Eski gruplarda alan henüz yoktur.
+        (request.auth.uid in resource.data.memberIds
+          && changedOnly(['memberAvatars'])
+          && request.resource.data.memberAvatars.diff(resource.data.get('memberAvatars', {}))
+               .affectedKeys().hasOnly([request.auth.uid])
+          && isAvatar(request.resource.data.memberAvatars[request.auth.uid]))
       );
 
       // delete kuralı yok: silme sunucudan yapılır, alt koleksiyonlar da temizlenir.

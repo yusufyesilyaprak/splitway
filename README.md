@@ -7,6 +7,9 @@ Arkadaş grupları için ortak gidilecek yerler listesi, gezi bütçesi ve borç
 - Davet koduyla ortak gezi grubuna katılma
 - Gidilecek yerleri öncelik, not ve ülke bilgisiyle listeleme
 - Farklı para birimlerinde harcama ekleme, tutarı TL'ye çevirme
+- Harcama kategorileri ve kimin ne kadar ödediğini gösteren grafik
+- Alışveriş yapılan dükkânın adını harcamayla birlikte saklama
+- Profilden avatar seçme
 - Kimin kime ne kadar ödeyeceğini hesaplama. Kuruş hatası olmaması için hesap tam sayıyla yapılır
 
 Üç kişilik ekip olarak dönem sonu projesi için geliştirildi.
@@ -115,7 +118,7 @@ Hesapta borcu görünen kişiye 1, 6 ve 24 saat sonra bildirim gelir. 22:00–10
 | POST | `/api/groups/join` `{ code }` | `{ groupId, name }` | 400, 404, 409 |
 | DELETE | `/api/groups/:id/members/:uid` | 204 | 400, 403, 404, 409 |
 | DELETE | `/api/groups/:id` | 204 | 403, 404 |
-| GET | `/api/groups/:id/settlement` | `{ total, perPerson, transfers }` | 403, 404 |
+| GET | `/api/groups/:id/settlement` | `{ total, perPerson, transfers, paid }` | 403, 404 |
 | GET | `/api/convert?from&to&amount` | `{ from, to, amount, rate, result }` | 400, 502 |
 | GET | `/api/countries?q` | `[{ name, code, currency, flagUrl }]` | 400 |
 
@@ -126,5 +129,5 @@ Hesapta borcu görünen kişiye 1, 6 ve 24 saat sonra bildirim gelir. 22:00–10
 - **`flutter_secure_storage` kullanılmadı:** Firebase Auth oturumu kendisi saklar ve token'ı yeniler. Ayrı bir kopya eskir ve fazladan risk olur.
 - **Grup silme sunucuda:** Firestore bir belgeyi silince alt koleksiyonları silmez, yerler ve harcamalar sahipsiz kalırdı.
 - **Harcama ödemiş üye çıkarılamaz ve çıkamaz (409):** yoksa hesaplaşma tutmaz. Üyeler gruptan kendileri çıkabilir.
-- **`users` belgesini sadece sahibi okur:** içinde e-posta var. Üye adları grubun `memberNames` alanından gelir.
+- **`users` belgesini sadece sahibi okur:** içinde e-posta var. Üye adları ve seçilen avatarlar grubun `memberNames` ve `memberAvatars` alanlarından gelir.
 - **Flutter projesi `app/` yerine depo kökünde.**

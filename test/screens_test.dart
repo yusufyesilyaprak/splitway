@@ -1,8 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:splitway/models/expense.dart';
+import 'package:splitway/models/expense_category.dart';
+import 'package:splitway/widgets/avatar.dart';
+import 'package:splitway/widgets/pop_in.dart';
+import 'package:splitway/widgets/spending_chart.dart';
 
 import 'fakes.dart';
 
@@ -72,6 +78,23 @@ void main() {
     expect(find.text('İtalya turu'), findsOneWidget);
   });
 
+  testWidgets('profilde avatar seçilir', (tester) async {
+    Avatar shown() => tester.widget<AvatarView>(find.byType(AvatarView)).avatar;
+    await tester.pumpWidget(fakeApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profil'));
+    await tester.pumpAndSettle();
+    expect(shown(), Avatar.of('ali'));
+
+    await tester.tap(find.text('Avatarı değiştir'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AvatarView), findsNWidgets(1 + Avatar.values.length));
+    await tester.tap(find.byKey(const ValueKey(Avatar.zeynep)));
+    await tester.pumpAndSettle();
+    expect(shown(), Avatar.zeynep);
+    expect(find.text('Avatar güncellendi'), findsOneWidget);
+  });
+
   testWidgets('yer: filtre, gidildi işareti ve ülke seçerek ekleme', (
     tester,
   ) async {
@@ -122,10 +145,14 @@ void main() {
     await tester.tap(find.text('Harcamalar'));
     await tester.pumpAndSettle();
     expect(find.text('17.457,15 ₺'), findsOneWidget);
+    expect(find.text('Uffizi'), findsOneWidget);
 
     await tester.tap(find.text('Harcama ekle'));
     await tester.pumpAndSettle();
     await tester.enterText(field('Başlık'), 'Yemek');
+    await tester.tap(find.text('Yemek').last);
+    await tester.enterText(field('Dükkân adı (isteğe bağlı)'), 'Trattoria');
+    await tester.ensureVisible(find.text('Yer (isteğe bağlı)'));
     await tester.tap(find.text('Yer (isteğe bağlı)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Roma').last);
@@ -139,9 +166,10 @@ void main() {
     await tester.tap(find.text('Kaydet'));
     await tester.pumpAndSettle();
     final saved = firestore.savedExpenses.single;
+    expect(saved.category, ExpenseCategory.food);
     expect(
-      (saved.currency, saved.amountTry, saved.placeId),
-      ('EUR', 1103.8, 'p1'),
+      (saved.shop, saved.currency, saved.amountTry, saved.placeId),
+      ('Trattoria', 'EUR', 1103.8, 'p1'),
     );
   });
 
@@ -152,6 +180,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hesaplaş'));
     await tester.pumpAndSettle();
+    expect(find.byType(SpendingChart), findsOneWidget);
+    expect(find.text('16.557,15 ₺ · %95'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Can → Ali'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Can → Ali'), findsOneWidget);
     expect(find.textContaining('bu cihazda yapıldı'), findsOneWidget);
   });
@@ -180,6 +215,31 @@ void main() {
     await tester.tap(find.text('Ödedim, bana hatırlatma'));
     await tester.pumpAndSettle();
     expect(reminders.stopped, ['g1']);
+  });
+
+  testWidgets('sonradan eklenen harcama animasyonla gelir', (tester) async {
+    final firestore = FakeFirestoreService();
+    final first = firestore.expenses.first;
+    final changes = StreamController<List<Expense>>();
+    firestore.expenseChanges = changes.stream;
+    await tester.pumpWidget(fakeApp(firestore: firestore));
+    changes.add([first]);
+    await openGroup(tester);
+    await tester.tap(find.text('Harcamalar'));
+    await tester.pumpAndSettle();
+    final growing = find.descendant(
+      of: find.byType(PopIn),
+      matching: find.byType(Opacity),
+    );
+    expect(growing, findsNothing);
+
+    changes.add(firestore.expenses);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(growing, findsOneWidget);
+    expect(tester.widget<Opacity>(growing).opacity, lessThan(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Müze'), findsOneWidget);
   });
 
   testWidgets('tablette liste iki sütun olur', (tester) async {

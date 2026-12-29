@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../models/group.dart';
+
 enum _Hair { short, spiky, curly, cap, side, long, bun, ponytail, bob, wavy }
 
 /// Kodla çizilen 10 örnek karakter.
@@ -95,18 +97,29 @@ enum Avatar {
   final Color _background;
   final bool glasses;
 
-  /// Kullanıcının id'sinden seçilir, bu yüzden veritabanında saklanmaz ve
+  String get label => name[0].toUpperCase() + name.substring(1);
+
+  /// Veritabanındaki isimden bulur. Seçim yoksa veya tanınmıyorsa null döner.
+  static Avatar? byName(String? name) => values.asNameMap()[name];
+
+  /// Avatar seçmemiş kullanıcınınki. Id'den hesaplandığı için saklanmaz ve
   /// herkes aynı kişiyi aynı avatarla görür.
   static Avatar of(String uid) {
     final sum = uid.codeUnits.fold(0, (total, unit) => total + unit);
     return values[sum % values.length];
   }
 
-  /// Gruptaki üyenin avatarı. İki üyeye aynısı düşerse sonradan katılan,
-  /// boştaki bir sonrakini alır.
-  static Avatar inGroup(List<String> memberIds, String uid) {
-    final used = <Avatar>{};
-    for (final id in memberIds) {
+  /// Gruptaki üyenin avatarı: seçtiyse o, seçmediyse id'sinden gelen.
+  /// Seçmeyenlere başkasındaki avatar düşerse boştaki bir sonraki verilir.
+  static Avatar inGroup(Group group, String uid) {
+    final chosen = {
+      for (final id in group.memberIds) id: byName(group.memberAvatars[id]),
+    };
+    if (chosen[uid] case final avatar?) return avatar;
+
+    final used = chosen.values.nonNulls.toSet();
+    for (final id in group.memberIds) {
+      if (chosen[id] != null) continue;
       var avatar = of(id);
       while (used.contains(avatar) && used.length < values.length) {
         avatar = values[(avatar.index + 1) % values.length];

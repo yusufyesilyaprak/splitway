@@ -9,6 +9,7 @@ class Group {
     required this.inviteCode,
     required this.memberIds,
     required this.memberNames,
+    this.memberAvatars = const {},
     this.createdAt,
   });
 
@@ -18,6 +19,9 @@ class Group {
   final String inviteCode;
   final List<String> memberIds;
   final Map<String, String> memberNames;
+
+  /// Sadece avatar seçmiş üyeler bulunur, değer [Avatar] ismidir.
+  final Map<String, String> memberAvatars;
 
   /// Sunucu saati henüz yazılmadıysa null olur.
   final DateTime? createdAt;
@@ -35,6 +39,9 @@ class Group {
     memberNames: Map<String, String>.from(
       map['memberNames'] as Map? ?? const {},
     ),
+    memberAvatars: Map<String, String>.from(
+      map['memberAvatars'] as Map? ?? const {},
+    ),
     createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
   );
 
@@ -45,6 +52,7 @@ class Group {
     'inviteCode': inviteCode,
     'memberIds': memberIds,
     'memberNames': memberNames,
+    if (memberAvatars.isNotEmpty) 'memberAvatars': memberAvatars,
   };
 
   Group copyWith({String? name}) => Group(
@@ -54,6 +62,7 @@ class Group {
     inviteCode: inviteCode,
     memberIds: memberIds,
     memberNames: memberNames,
+    memberAvatars: memberAvatars,
     createdAt: createdAt,
   );
 }

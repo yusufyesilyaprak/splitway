@@ -5,7 +5,7 @@
 function calculateSettlement(memberIds, expenses) {
   // Sıralama sabit olmalı ki artan kuruşlar her hesapta aynı kişilere düşsün.
   const members = [...memberIds].sort();
-  if (members.length === 0) return { total: 0, perPerson: 0, transfers: [] };
+  if (members.length === 0) return { total: 0, perPerson: 0, transfers: [], paid: {} };
 
   // 1. Kim ne kadar ödedi?
   const paid = new Map(members.map((id) => [id, 0]));
@@ -46,6 +46,7 @@ function calculateSettlement(memberIds, expenses) {
     total: total / 100,
     perPerson: Math.round(total / members.length) / 100,
     transfers,
+    paid: Object.fromEntries([...paid].map(([id, amount]) => [id, amount / 100])),
   };
 }
 

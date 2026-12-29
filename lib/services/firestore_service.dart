@@ -37,13 +37,31 @@ class FirestoreService {
         });
       });
 
-  /// İsmi hem profilde hem de üye olunan bütün gruplarda günceller.
-  Future<void> updateUserName(String uid, String name) => _guard(() async {
+  /// Seçilen avatarın ismini canlı dinler, seçim yapılmadıysa null gelir.
+  Stream<String?> watchAvatar(String uid) => _db
+      .collection('users')
+      .doc(uid)
+      .snapshots()
+      .map((doc) => doc.data()?['avatar'] as String?);
+
+  Future<void> updateUserName(String uid, String name) =>
+      _updateUser(uid, 'name', 'memberNames', name);
+
+  Future<void> updateUserAvatar(String uid, String avatar) =>
+      _updateUser(uid, 'avatar', 'memberAvatars', avatar);
+
+  /// Değeri hem profilde hem de üye olunan bütün gruplarda günceller.
+  Future<void> _updateUser(
+    String uid,
+    String field,
+    String groupField,
+    String value,
+  ) => _guard(() async {
     final groups = await _groups.where('memberIds', arrayContains: uid).get();
     final batch = _db.batch()
-      ..update(_db.collection('users').doc(uid), {'name': name});
+      ..update(_db.collection('users').doc(uid), {field: value});
     for (final doc in groups.docs) {
-      batch.update(doc.reference, {'memberNames.$uid': name});
+      batch.update(doc.reference, {'$groupField.$uid': value});
     }
     await batch.commit();
   });
@@ -59,7 +77,12 @@ class FirestoreService {
     ),
   );
 
-  Future<void> createGroup(String name, String uid, String userName) {
+  Future<void> createGroup(
+    String name,
+    String uid,
+    String userName, {
+    String? avatar,
+  }) {
     final group = Group(
       id: '',
       name: name,
@@ -67,6 +90,7 @@ class FirestoreService {
       inviteCode: generateInviteCode(),
       memberIds: [uid],
       memberNames: {uid: userName},
+      memberAvatars: {uid: ?avatar},
     );
     return _guard(() => _groups.add(_withCreatedAt(group.toMap())));
   }

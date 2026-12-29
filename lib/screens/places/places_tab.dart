@@ -6,6 +6,7 @@ import '../../services/firestore_service.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
+import '../../widgets/landmarks.dart';
 import '../../widgets/place_card.dart';
 import '../../widgets/responsive.dart';
 import 'place_form_screen.dart';
@@ -98,6 +99,7 @@ class _PlacesTabState extends State<PlacesTab> {
           final all = snapshot.data!;
           if (all.isEmpty) {
             return const EmptyState(
+              landmark: Landmark.eiffel,
               icon: Icons.map_outlined,
               title: 'Liste boş',
               message: 'Birlikte gitmek istediğiniz ilk yeri ekleyin.',

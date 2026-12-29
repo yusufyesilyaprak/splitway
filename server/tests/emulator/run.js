@@ -104,6 +104,39 @@ test('isim değişikliği profil ve grupta birlikte yazılır', async () => {
   batch.update(doc(f, 'groups/demo'), { 'memberNames.ayse': 'Ayşe Y.' });
   await assertSucceeds(batch.commit());
 });
+test('avatar: listeden seçilir, herkes sadece kendininkini değiştirir', async () => {
+  const f = as('ayse');
+  const batch = writeBatch(f);
+  batch.update(doc(f, 'users/ayse'), { avatar: 'elif' });
+  batch.update(doc(f, 'groups/demo'), { 'memberAvatars.ayse': 'elif' }); // Alan ilk kez oluşur
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(updateDoc(groupRef('ali'), { 'memberAvatars.ali': 'mert' }));
+  await assertSucceeds(updateDoc(groupRef('ayse'), { 'memberAvatars.ayse': 'ada' }));
+  await assertFails(updateDoc(groupRef('ayse'), { 'memberAvatars.ali': 'ada' }));
+  await assertFails(updateDoc(groupRef('ayse'), { memberAvatars: { ayse: 'ada' } })); // Ali'ninki silinirdi
+  await assertFails(updateDoc(groupRef('ayse'), { 'memberAvatars.ayse': 'x'.repeat(1000) }));
+  await assertFails(updateDoc(groupRef('ayse'), { 'memberAvatars.ayse': 5 }));
+  await assertFails(updateDoc(groupRef('ayse'), { 'memberAvatars.ayse': 'elif', ownerId: 'ayse' }));
+  await assertFails(updateDoc(groupRef('yabanci'), { 'memberAvatars.yabanci': 'elif' }));
+  await assertFails(updateDoc(doc(as('ayse', false), 'groups/demo'), { 'memberAvatars.ayse': 'elif' }));
+  await assertFails(updateDoc(doc(f, 'users/ayse'), { avatar: 'yok' }));
+});
+test('avatar: yeni grupta ve gruba katılınca taşınır, çıkınca silinir', async () => {
+  const groups = collection(as('can'), 'groups');
+  await assertSucceeds(addDoc(groups, { ...newGroup('can'), memberAvatars: { can: 'bora' } }));
+  await assertFails(addDoc(groups, { ...newGroup('can'), memberAvatars: { can: 'yok' } }));
+  await assertFails(addDoc(groups, { ...newGroup('can'), memberAvatars: { ali: 'bora' } }));
+
+  const demo = async () => (await db.doc('groups/demo').get()).data();
+  const paid = await db.collection('groups/demo/expenses').where('paidBy', '==', 'can').get();
+  await Promise.all(paid.docs.map((d) => d.ref.delete()));
+  assert.equal((await call('can', 'DELETE', '/api/groups/demo/members/can')).status, 204); // Avatarsız üye
+  await db.doc('users/can').update({ avatar: 'bora' });
+  assert.equal((await call('can', 'POST', '/api/groups/join', { code: 'DEMO26' })).status, 200);
+  assert.deepEqual((await demo()).memberAvatars, { can: 'bora' });
+  assert.equal((await call('can', 'DELETE', '/api/groups/demo/members/can')).status, 204);
+  assert.deepEqual((await demo()).memberAvatars ?? {}, {});
+});
 test('grup kurma: sadece kendini sahip ve tek üye yapabilir', async () => {
   const groups = collection(as('can'), 'groups');
   await assertSucceeds(addDoc(groups, newGroup('can')));
@@ -140,10 +173,13 @@ test('yer: üye ekler, günceller, siler; bozuk veri reddedilir', async () => {
   await assertSucceeds(deleteDoc(ref));
 });
 test('harcama: bozuk veri reddedilir', async () => {
-  await assertSucceeds(addDoc(expensesOf('can'), newExpense('can')));
+  await assertSucceeds(addDoc(expensesOf('can'), newExpense('can'))); // Dükkân adı olmayan eski sürüm
+  const ref = await assertSucceeds(addDoc(expensesOf('can'), { ...newExpense('can'), shop: 'Zara', category: 'shopping' }));
+  await assertSucceeds(updateDoc(ref, { shop: '' }));
+  await assertFails(updateDoc(ref, { shop: 'x'.repeat(81) }));
   for (const wrong of [
     { amount: -5, amountTry: -5 }, { amount: 0, amountTry: 0 }, { amount: '100' }, { amountTry: 1 },
-    { paidBy: 'yabanci' }, { createdBy: 'ali' }, { title: '' }, { currency: 'try' }, { fazladan: 1 },
+    { paidBy: 'yabanci' }, { createdBy: 'ali' }, { title: '' }, { shop: 5 }, { category: 'yok' }, { category: 1 }, { currency: 'try' }, { fazladan: 1 },
     { createdAt: Timestamp.fromDate(new Date(2020, 1, 1)) },
   ]) {
     await assertFails(addDoc(expensesOf('can'), { ...newExpense('can'), ...wrong }));

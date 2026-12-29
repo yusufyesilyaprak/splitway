@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/exceptions.dart';
 import '../../models/expense.dart';
+import '../../models/expense_category.dart';
 import '../../models/group.dart';
 import '../../models/place.dart';
 import '../../providers/auth_provider.dart';
@@ -34,6 +35,7 @@ class ExpenseFormScreen extends StatefulWidget {
 class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.expense?.title);
+  late final _shop = TextEditingController(text: widget.expense?.shop);
   late final _amount = TextEditingController(
     text: widget.expense?.amount.toStringAsFixed(2).replaceAll('.', ','),
   );
@@ -41,6 +43,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   late String _paidBy =
       widget.expense?.paidBy ?? context.read<AuthProvider>().uid;
   late String? _placeId = widget.expense?.placeId;
+  late ExpenseCategory _category =
+      widget.expense?.category ?? ExpenseCategory.other;
   late DateTime _date = widget.expense?.date ?? DateTime.now();
   late final Stream<List<Place>> _places = context
       .read<FirestoreService>()
@@ -54,6 +58,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   void dispose() {
     _debounce?.cancel();
     _title.dispose();
+    _shop.dispose();
     _amount.dispose();
     super.dispose();
   }
@@ -132,6 +137,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         Expense(
           id: old?.id ?? '',
           title: _title.text.trim(),
+          shop: _shop.text.trim(),
+          category: _category,
           amount: amount,
           currency: _currency,
           amountTry: amountTry,
@@ -169,6 +176,17 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 hintText: 'Akşam yemeği',
               ),
               validator: Validators.required,
+            ),
+            _buildCategoryField(),
+            TextFormField(
+              controller: _shop,
+              maxLength: 80,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Dükkân adı (isteğe bağlı)',
+                hintText: 'Alışveriş yaptığınız yer',
+              ),
             ),
             _buildPlaceField(),
             Row(
@@ -258,6 +276,22 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       ),
     );
   }
+
+  Widget _buildCategoryField() => Wrap(
+    spacing: 8,
+    runSpacing: 4,
+    children: [
+      for (final category in ExpenseCategory.values)
+        ChoiceChip(
+          avatar: Icon(category.icon, color: category.color),
+          showCheckmark: false,
+          label: Text(category.label),
+          selected: _category == category,
+          selectedColor: category.color.withValues(alpha: 0.2),
+          onSelected: (_) => setState(() => _category = category),
+        ),
+    ],
+  );
 
   Widget _buildPlaceField() => StreamBuilder<List<Place>>(
     stream: _places,

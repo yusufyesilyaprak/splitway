@@ -20,6 +20,7 @@ void main() {
     );
     expect(result.transfers, isEmpty);
     expect(result.perPerson, 50);
+    expect(result.paid, {'a': 50, 'b': 50, 'c': 50});
   });
 
   test('tek kişi ödediyse 2 transfer olur', () {

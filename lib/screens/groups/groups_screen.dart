@@ -31,8 +31,12 @@ class GroupsScreen extends StatelessWidget {
         label: 'Grup adı',
         action: 'Oluştur',
         validator: Validators.name,
-        onSubmit: (name) =>
-            firestore.createGroup(name, auth.uid, auth.userName),
+        onSubmit: (name) => firestore.createGroup(
+          name,
+          auth.uid,
+          auth.userName,
+          avatar: auth.avatar,
+        ),
       ),
     );
   }
@@ -98,6 +102,7 @@ class GroupsScreen extends StatelessWidget {
     }
     if (provider.groups.isEmpty) {
       return const EmptyState(
+        landmark: Landmark.cappadocia,
         icon: Icons.groups_outlined,
         title: 'Henüz grubunuz yok',
         message:

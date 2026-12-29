@@ -1,10 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'expense_category.dart';
+
 /// Grup harcaması (`groups/{groupId}/expenses/{id}`).
 class Expense {
   const Expense({
     this.id = '',
     required this.title,
+    this.shop = '',
+    this.category = ExpenseCategory.other,
     required this.amount,
     required this.currency,
     required this.amountTry,
@@ -17,6 +21,10 @@ class Expense {
   /// Henüz kaydedilmemiş harcamalarda boştur.
   final String id;
   final String title;
+
+  /// Alışveriş yapılan dükkân, hatıra olarak tutulur (isteğe bağlı).
+  final String shop;
+  final ExpenseCategory category;
   final double amount;
   final String currency;
 
@@ -32,6 +40,8 @@ class Expense {
   factory Expense.fromMap(String id, Map<String, dynamic> map) => Expense(
     id: id,
     title: map['title'] as String? ?? '',
+    shop: map['shop'] as String? ?? '',
+    category: ExpenseCategory.byName(map['category'] as String?),
     amount: (map['amount'] as num?)?.toDouble() ?? 0,
     currency: map['currency'] as String? ?? 'TRY',
     amountTry: (map['amountTry'] as num?)?.toDouble() ?? 0,
@@ -43,6 +53,8 @@ class Expense {
 
   Map<String, dynamic> toMap() => {
     'title': title,
+    'shop': shop,
+    'category': category.name,
     'amount': amount,
     'currency': currency,
     'amountTry': amountTry,
@@ -56,6 +68,8 @@ class Expense {
       Expense(
         id: id,
         title: title ?? this.title,
+        shop: shop,
+        category: category,
         amount: amount ?? this.amount,
         currency: currency,
         amountTry: amountTry ?? this.amountTry,

@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:splitway/core/exceptions.dart';
 import 'package:splitway/main.dart';
 import 'package:splitway/models/expense.dart';
+import 'package:splitway/models/expense_category.dart';
 import 'package:splitway/models/group.dart';
 import 'package:splitway/models/place.dart';
 import 'package:splitway/models/settlement.dart';
@@ -99,6 +100,7 @@ class FakeFirestoreService extends Fake implements FirestoreService {
     Expense(
       id: 'e1',
       title: 'Otel',
+      category: ExpenseCategory.lodging,
       amount: 300,
       currency: 'EUR',
       amountTry: 16557.15,
@@ -109,6 +111,8 @@ class FakeFirestoreService extends Fake implements FirestoreService {
     Expense(
       id: 'e2',
       title: 'Müze',
+      shop: 'Uffizi',
+      category: ExpenseCategory.activity,
       amount: 900,
       currency: 'TRY',
       amountTry: 900,
@@ -117,17 +121,27 @@ class FakeFirestoreService extends Fake implements FirestoreService {
       date: DateTime(2026, 12, 21),
     ),
   ];
+
+  /// Verilirse harcamalar bu akıştan gelir.
+  Stream<List<Expense>>? expenseChanges;
   final savedPlaces = <Place>[];
+  final avatar = StreamController<String?>();
   final savedExpenses = <Expense>[];
 
   @override
   Future<void> ensureUser(String uid, String name, String email) async {}
   @override
+  Stream<String?> watchAvatar(String uid) => avatar.stream;
+  @override
+  Future<void> updateUserAvatar(String uid, String name) async =>
+      avatar.add(name);
+  @override
   Stream<List<Group>> watchMyGroups(String uid) => Stream.value([group]);
   @override
   Stream<List<Place>> watchPlaces(String groupId) => Stream.value(places);
   @override
-  Stream<List<Expense>> watchExpenses(String groupId) => Stream.value(expenses);
+  Stream<List<Expense>> watchExpenses(String groupId) =>
+      expenseChanges ?? Stream.value(expenses);
   @override
   Future<List<Expense>> getExpenses(String groupId) async => expenses;
   @override

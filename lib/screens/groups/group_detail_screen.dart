@@ -86,6 +86,7 @@ class GroupDetailScreen extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(),
         body: const EmptyState(
+          landmark: Landmark.eiffel,
           icon: Icons.group_off_outlined,
           title: 'Bu gruba erişilemiyor',
           message: 'Grup silinmiş veya gruptan çıkarılmış olabilirsiniz.',

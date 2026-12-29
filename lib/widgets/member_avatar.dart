@@ -18,7 +18,7 @@ class MemberAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      AvatarView(Avatar.inGroup(group.memberIds, uid), size: size);
+      AvatarView(Avatar.inGroup(group, uid), size: size);
 }
 
 /// Üst üste binen üye avatarları. Sığmayanlar "+3" gibi gösterilir.

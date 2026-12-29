@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/validators.dart';
 import '../../widgets/avatar.dart';
+import '../../widgets/avatar_picker.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/landmarks.dart';
 import '../../widgets/loading_button.dart';
@@ -36,6 +37,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) showMessage(context, ok ? 'İsim güncellendi' : auth.error!);
   }
 
+  Future<void> _changeAvatar(Avatar current) async {
+    final auth = context.read<AuthProvider>();
+    final avatar = await pickAvatar(context, current);
+    if (avatar == null) return;
+    final ok = await auth.updateAvatar(avatar.name);
+    if (mounted) showMessage(context, ok ? 'Avatar güncellendi' : auth.error!);
+  }
+
   Future<void> _logout() async {
     final auth = context.read<AuthProvider>();
     final ok = await auth.logout();
@@ -46,6 +55,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final avatar = Avatar.byName(auth.avatar) ?? Avatar.of(auth.uid);
     return Scaffold(
       appBar: SceneAppBar(
         title: 'Profil',
@@ -56,7 +66,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         key: _formKey,
         child: FormBody(
           children: [
-            Center(child: AvatarView(Avatar.of(auth.uid), size: 128)),
+            Center(
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: auth.isLoading ? null : () => _changeAvatar(avatar),
+                child: AvatarView(avatar, size: 128),
+              ),
+            ),
+            Center(
+              child: TextButton.icon(
+                onPressed: auth.isLoading ? null : () => _changeAvatar(avatar),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Avatarı değiştir'),
+              ),
+            ),
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,

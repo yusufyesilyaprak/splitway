@@ -11,6 +11,7 @@ import '../services/firestore_service.dart';
 class AuthProvider extends ChangeNotifier {
   AuthProvider(this._auth, this._firestore) {
     _subscription = _auth.userChanges.listen((user) {
+      if (user?.uid != _user?.uid) _watchAvatar(user?.uid);
       _user = user;
       _isReady = true;
       notifyListeners();
@@ -20,8 +21,10 @@ class AuthProvider extends ChangeNotifier {
   final AuthService _auth;
   final FirestoreService _firestore;
   late final StreamSubscription<User?> _subscription;
+  StreamSubscription<String?>? _avatarSubscription;
 
   User? _user;
+  String? _avatar;
   bool _isReady = false;
   bool _isLoading = false;
   String? _error;
@@ -41,6 +44,9 @@ class AuthProvider extends ChangeNotifier {
     final name? when name.isNotEmpty => name,
     _ => 'İsimsiz',
   };
+
+  /// Seçilen avatarın ismi, seçilmediyse null.
+  String? get avatar => _avatar;
 
   // Aşağıdaki işlemler başarılıysa true döner, değilse mesaj [error]'dadır.
 
@@ -76,12 +82,28 @@ class AuthProvider extends ChangeNotifier {
     await _auth.updateName(name);
   });
 
+  Future<bool> updateAvatar(String avatar) => _run(() async {
+    await _ensureProfile(userName);
+    await _firestore.updateUserAvatar(uid, avatar);
+  });
+
   Future<bool> logout() => _run(_auth.logout);
 
   void clearError() {
     if (_error == null) return;
     _error = null;
     notifyListeners();
+  }
+
+  void _watchAvatar(String? uid) {
+    _avatarSubscription?.cancel();
+    _avatar = null;
+    if (uid == null) return;
+    _avatarSubscription = _firestore.watchAvatar(uid).listen((avatar) {
+      _avatar = avatar;
+      notifyListeners();
+      // Okunamazsa id'den gelen avatar gösterilir, ekranda hata gerekmez.
+    }, onError: (Object e) => debugPrint('Avatar okunamadı: $e'));
   }
 
   /// Hesap açıldıysa profil belgesi yazılamasa bile giriş engellenmez,
@@ -125,6 +147,7 @@ class AuthProvider extends ChangeNotifier {
   @override
   void dispose() {
     _subscription.cancel();
+    _avatarSubscription?.cancel();
     super.dispose();
   }
 }

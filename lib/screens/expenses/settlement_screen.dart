@@ -19,6 +19,7 @@ import '../../widgets/landmarks.dart';
 import '../../widgets/member_avatar.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/scene_app_bar.dart';
+import '../../widgets/spending_chart.dart';
 
 /// Kimin kime ne kadar ödeyeceğini gösterir.
 class SettlementScreen extends StatefulWidget {
@@ -86,6 +87,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
             final settlement = snapshot.data!;
             if (settlement.transfers.isEmpty) {
               return const EmptyState(
+                landmark: Landmark.hagiaSophia,
                 icon: Icons.handshake_outlined,
                 title: 'Hesaplar denk',
                 message: 'Kimsenin kimseye borcu yok.',
@@ -118,6 +120,11 @@ class _SettlementScreenState extends State<SettlementScreen> {
           icon: const Icon(Icons.notifications_off_outlined),
           label: const Text('Ödedim, bana hatırlatma'),
         ),
+      // Eski sunucu sürümü `paid` göndermez, o zaman grafik çizilmez.
+      if (settlement.paid.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        SpendingChart(group: widget.group, settlement: settlement),
+      ],
     ],
   );
 

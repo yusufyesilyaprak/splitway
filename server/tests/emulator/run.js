@@ -19,7 +19,8 @@ const test = (name, fn) => tests.push([name, fn]);
 
 let env;
 let api;
-const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@test.com` }).firestore();
+const as = (uid, verified = true) =>
+  env.authenticatedContext(uid, { email: `${uid}@test.com`, email_verified: verified }).firestore();
 
 async function token(uid) {
   const res = await fetch(`${AUTH}:signInWithPassword?key=test`, {
@@ -72,6 +73,14 @@ test('yabancı ve oturumsuz kişi hiçbir şey okuyamaz', async () => {
     await assertFails(getDocs(collectionGroup(f, 'expenses')));
     await assertFails(getDoc(doc(f, 'users/ali')));
   }
+});
+test('e-postası doğrulanmamış üye gruba erişemez, sadece kendi profilini görür', async () => {
+  const f = as('ayse', false);
+  await assertFails(getDoc(doc(f, 'groups/demo')));
+  await assertFails(getDocs(collection(f, 'groups/demo/places')));
+  await assertFails(getDocs(collection(f, 'groups/demo/expenses')));
+  await assertFails(addDoc(collection(f, 'groups'), newGroup('ayse')));
+  await assertSucceeds(getDoc(doc(f, 'users/ayse')));
 });
 test('üyeler birbirinin e-postasını okuyamaz', async () => {
   await assertSucceeds(getDoc(doc(as('ali'), 'users/ali')));
@@ -175,7 +184,7 @@ test('sunucu: üye çıkarma yetkisi ve ödeme kontrolü', async () => {
   assert.equal((await call('ali', 'DELETE', '/api/groups/demo/members/can')).status, 409);
   const paid = await db.collection('groups/demo/expenses').where('paidBy', '==', 'can').get();
   await Promise.all(paid.docs.map((d) => d.ref.delete()));
-  assert.equal((await call('ali', 'DELETE', '/api/groups/demo/members/can')).status, 204);
+  assert.equal((await call('can', 'DELETE', '/api/groups/demo/members/can')).status, 204);
   await assertFails(getDoc(groupRef('can')));
 });
 test('sunucu: grup silinince alt koleksiyonlar da silinir', async () => {

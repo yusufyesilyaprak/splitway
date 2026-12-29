@@ -10,9 +10,11 @@ import '../../services/firestore_service.dart';
 import '../../utils/validators.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/flag_image.dart';
+import '../../widgets/landmarks.dart';
 import '../../widgets/loading_button.dart';
 import '../../widgets/place_card.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/scene_app_bar.dart';
 
 /// Yer ekleme ve düzenleme. [place] verilirse düzenleme modunda açılır.
 class PlaceFormScreen extends StatefulWidget {
@@ -110,8 +112,10 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.place == null ? 'Yer ekle' : 'Yeri düzenle'),
+      appBar: SceneAppBar(
+        title: widget.place == null ? 'Yer ekle' : 'Yeri düzenle',
+        landmark: Landmark.eiffel,
+        child: const Text('Sıradaki durak neresi?'),
       ),
       body: Form(
         key: _formKey,
@@ -164,6 +168,27 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
     displayStringForOption: (country) => country.name,
     optionsBuilder: _search,
     onSelected: (country) => setState(() => _selected = country),
+    optionsViewBuilder: (_, onSelected, options) => Align(
+      alignment: Alignment.topLeft,
+      child: Card(
+        elevation: 6,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 240),
+          child: ListView(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            children: [
+              for (final country in options)
+                ListTile(
+                  leading: FlagImage(url: country.flagUrl),
+                  title: Text(country.name),
+                  onTap: () => onSelected(country),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
     fieldViewBuilder: (_, controller, focusNode, _) => TextFormField(
       controller: controller,
       focusNode: focusNode,

@@ -23,6 +23,18 @@ class AuthService {
         await credential.user!.updateDisplayName(name);
       });
 
+  /// Hesaba doğrulama bağlantısı içeren e-posta gönderir.
+  Future<void> sendVerificationEmail() =>
+      _guard(() => _auth.currentUser!.sendEmailVerification());
+
+  /// Kullanıcı bağlantıyı açtıktan sonra güncel bilgiyi Firebase'den alır.
+  /// Önce token yenilenir: güvenlik kuralları `email_verified` değerini
+  /// token'dan okur, ekran değiştiğinde yeni token hazır olmalı.
+  Future<void> refreshUser() => _guard(() async {
+    await _auth.currentUser!.getIdToken(true);
+    await _auth.currentUser!.reload();
+  });
+
   Future<void> login(String email, String password) => _guard(
     () => _auth.signInWithEmailAndPassword(email: email, password: password),
   );

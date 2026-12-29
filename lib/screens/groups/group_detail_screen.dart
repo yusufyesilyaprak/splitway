@@ -10,6 +10,9 @@ import '../../services/firestore_service.dart';
 import '../../utils/validators.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/landmarks.dart';
+import '../../widgets/member_avatar.dart';
+import '../../widgets/scene_app_bar.dart';
 import '../expenses/expenses_tab.dart';
 import '../places/places_tab.dart';
 import 'members_screen.dart';
@@ -58,6 +61,24 @@ class GroupDetailScreen extends StatelessWidget {
     if (ok && context.mounted) Navigator.pop(context);
   }
 
+  Future<void> _leave(BuildContext context, Group group) async {
+    final api = context.read<ApiService>();
+    final uid = context.read<AuthProvider>().uid;
+    final confirmed = await confirmDelete(
+      context,
+      title: 'Gruptan çıkılsın mı?',
+      message:
+          '"${group.name}" listenizden kalkar. Davet koduyla tekrar katılabilirsiniz.',
+      action: 'Çık',
+    );
+    if (!confirmed || !context.mounted) return;
+    final ok = await runWithMessage(
+      context,
+      () => api.removeMember(group.id, uid),
+    );
+    if (ok && context.mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final group = context.watch<GroupProvider>().byId(groupId);
@@ -76,8 +97,9 @@ class GroupDetailScreen extends StatelessWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(group.name),
+        appBar: SceneAppBar(
+          title: group.name,
+          landmark: Landmark.of(group.id),
           actions: [
             TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: Colors.white),
@@ -106,22 +128,31 @@ class GroupDetailScreen extends StatelessWidget {
                     value: () => _delete(context, group),
                     child: const Text('Grubu sil'),
                   ),
-                ],
+                ] else
+                  PopupMenuItem(
+                    value: () => _leave(context, group),
+                    child: const Text('Gruptan çık'),
+                  ),
               ],
             ),
           ],
-          bottom: const TabBar(
+          tabBar: const TabBar(
             tabs: [
               Tab(text: 'Gidilecekler'),
               Tab(text: 'Harcamalar'),
             ],
           ),
+          child: AvatarStack(group: group),
         ),
-        body: TabBarView(
-          children: [
-            PlacesTab(groupId: groupId),
-            ExpensesTab(group: group),
-          ],
+        body: LandmarkBackground(
+          child: TabBarView(
+            children: [
+              // Kendi messenger'ları sayesinde mesajlar "ekle" butonunun üstüne
+              // binmez, butonu yukarı iter.
+              ScaffoldMessenger(child: PlacesTab(groupId: groupId)),
+              ScaffoldMessenger(child: ExpensesTab(group: group)),
+            ],
+          ),
         ),
       ),
     );

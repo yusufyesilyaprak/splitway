@@ -14,8 +14,11 @@ import '../../services/firestore_service.dart';
 import '../../utils/formatters.dart';
 import '../../utils/validators.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/landmarks.dart';
 import '../../widgets/loading_button.dart';
+import '../../widgets/member_avatar.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/scene_app_bar.dart';
 
 /// Harcama ekleme ve düzenleme. [expense] verilirse düzenleme modunda açılır.
 class ExpenseFormScreen extends StatefulWidget {
@@ -147,10 +150,10 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.expense == null ? 'Harcama ekle' : 'Harcamayı düzenle',
-        ),
+      appBar: SceneAppBar(
+        title: widget.expense == null ? 'Harcama ekle' : 'Harcamayı düzenle',
+        landmark: Landmark.galata,
+        child: Text(widget.group.name),
       ),
       body: Form(
         key: _formKey,
@@ -195,6 +198,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                     key: ValueKey(_currency),
                     initialValue: _currency,
                     isExpanded: true,
+                    borderRadius: BorderRadius.circular(16),
+                    menuMaxHeight: 360,
                     decoration: const InputDecoration(labelText: 'Birim'),
                     items: [
                       for (final code in supportedCurrencies)
@@ -213,12 +218,25 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                   ? _paidBy
                   : null,
               isExpanded: true,
+              borderRadius: BorderRadius.circular(16),
+              menuMaxHeight: 360,
               decoration: const InputDecoration(labelText: 'Ödeyen'),
               items: [
                 for (final uid in widget.group.memberIds)
                   DropdownMenuItem(
                     value: uid,
-                    child: Text(widget.group.nameOf(uid)),
+                    child: Row(
+                      spacing: 10,
+                      children: [
+                        MemberAvatar(group: widget.group, uid: uid, size: 24),
+                        Expanded(
+                          child: Text(
+                            widget.group.nameOf(uid),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
               ],
               validator: (value) =>
@@ -251,6 +269,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         key: ValueKey(places.length),
         initialValue: exists ? _placeId : null,
         isExpanded: true,
+        borderRadius: BorderRadius.circular(16),
+        menuMaxHeight: 360,
         decoration: const InputDecoration(labelText: 'Yer (isteğe bağlı)'),
         items: [
           const DropdownMenuItem(child: Text('Seçilmedi')),

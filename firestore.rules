@@ -6,7 +6,7 @@ rules_version = '2';
 // users/{uid}                  -> sadece sahibi okur (e-posta içerir)
 //   name: string (1-50), email: string, createdAt: timestamp (değişmez)
 //
-// groups/{groupId}             -> sadece üyeler okur
+// groups/{groupId}             -> sadece üyeler okur (e-postası doğrulanmış)
 //   name: string (1-50)        -> sahip değiştirebilir
 //   ownerId, inviteCode, memberIds, createdAt -> istemciden değiştirilemez
 //   memberNames: map<uid,string> -> herkes sadece kendi adını değiştirebilir
@@ -30,6 +30,10 @@ service cloud.firestore {
     function isAuthenticated() {
       return request.auth != null;
     }
+    // Grup verisi için oturum yetmez, e-posta adresi de doğrulanmış olmalı.
+    function isVerified() {
+      return isAuthenticated() && request.auth.token.email_verified == true;
+    }
     function isOwner(uid) {
       return isAuthenticated() && request.auth.uid == uid;
     }
@@ -37,7 +41,7 @@ service cloud.firestore {
       return get(/databases/$(db)/documents/groups/$(groupId)).data;
     }
     function isMember(groupId) {
-      return isAuthenticated() && request.auth.uid in groupData(groupId).memberIds;
+      return isVerified() && request.auth.uid in groupData(groupId).memberIds;
     }
     function isText(value, minLen, maxLen) {
       return value is string && value.size() >= minLen && value.size() <= maxLen;
@@ -106,10 +110,10 @@ service cloud.firestore {
 
     // ---------- Gruplar ----------
     match /groups/{groupId} {
-      allow read: if isAuthenticated() && request.auth.uid in resource.data.memberIds;
+      allow read: if isVerified() && request.auth.uid in resource.data.memberIds;
 
       // Grubu kuran kişi tek üye ve sahip olur, başkasını ekleyemez.
-      allow create: if isAuthenticated()
+      allow create: if isVerified()
         && hasExactly(request.resource.data, ['name', 'ownerId', 'inviteCode', 'memberIds',
                                               'memberNames', 'createdAt'])
         && isText(request.resource.data.name, 1, 50)
@@ -121,7 +125,7 @@ service cloud.firestore {
         && isText(request.resource.data.memberNames[request.auth.uid], 1, 50)
         && request.resource.data.createdAt == request.time;
 
-      allow update: if isAuthenticated() && (
+      allow update: if isVerified() && (
         // Sahip sadece grup adını değiştirebilir.
         (resource.data.ownerId == request.auth.uid
           && changedOnly(['name'])

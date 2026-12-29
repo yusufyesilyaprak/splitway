@@ -19,6 +19,19 @@ class ApiService {
   final Future<String?> Function() getToken;
   final http.Client _client;
 
+  /// Ücretsiz sunucu uykudaysa uyanması bir dakikayı bulabilir.
+  static const _timeout = Duration(seconds: 70);
+
+  /// Uykudaki sunucuyu uyandırır. Uygulama açılırken çağrılır, kullanıcı ilk
+  /// işlemini yapana kadar sunucu hazır olsun diye. Sonucu önemli değildir.
+  Future<void> wakeUp() async {
+    try {
+      await _client.get(Uri.parse('$baseUrl/api/health')).timeout(_timeout);
+    } on Exception {
+      // Sunucu gerçekten kapalıysa asıl istek kendi hatasını gösterir.
+    }
+  }
+
   /// Davet koduyla gruba katılır, grubun adını döner.
   Future<String> joinGroup(String code) async {
     final json = await _send('POST', '/api/groups/join', body: {'code': code});
@@ -45,7 +58,12 @@ class ApiService {
   }
 
   Future<Settlement> getSettlement(String groupId) async {
-    final json = await _send('GET', '/api/groups/$groupId/settlement');
+    // Cevap gecikirse aynı hesap cihazda yapılır, uzun beklemeye gerek yok.
+    final json = await _send(
+      'GET',
+      '/api/groups/$groupId/settlement',
+      timeout: const Duration(seconds: 8),
+    );
     return _parse(() => Settlement.fromMap(json as Map<String, dynamic>));
   }
 
@@ -71,6 +89,7 @@ class ApiService {
     String path, {
     Map<String, String>? query,
     Map<String, dynamic>? body,
+    Duration timeout = _timeout,
   }) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
     final request = http.Request(method, uri)..headers.addAll(await _headers());
@@ -78,8 +97,10 @@ class ApiService {
 
     final http.Response response;
     try {
-      response = await http.Response.fromStream(await _client.send(request))
-          .timeout(const Duration(seconds: 15));
+      response = await _client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
     } on http.ClientException {
       throw const ApiException('Sunucuya ulaşılamadı');
     } on TimeoutException {

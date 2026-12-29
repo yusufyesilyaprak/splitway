@@ -74,6 +74,7 @@ class _PlacesTabState extends State<PlacesTab> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'places',
         onPressed: _openForm,

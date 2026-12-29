@@ -3,8 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../utils/validators.dart';
+import '../../widgets/landmarks.dart';
 import '../../widgets/loading_button.dart';
+import '../../widgets/password_field.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/scene_app_bar.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -34,7 +37,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _email.text.trim(),
       _password.text,
     );
-    // Alttaki AuthGate artık grupları gösteriyor, bu ekranı kapatmak yeterli.
+    // Alttaki AuthGate artık doğrulama ekranını gösteriyor, bunu kapatmak yeterli.
     if (ok && mounted) Navigator.pop(context);
   }
 
@@ -42,7 +45,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Hesap oluştur')),
+      appBar: const SceneAppBar(
+        title: 'Hesap oluştur',
+        landmark: Landmark.galata,
+        child: Text('Yola çıkmaya hazır mısınız?'),
+      ),
       body: Form(
         key: _formKey,
         child: FormBody(
@@ -61,22 +68,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
               decoration: const InputDecoration(labelText: 'E-posta'),
               validator: Validators.email,
             ),
-            TextFormField(
+            PasswordField(
               controller: _password,
-              obscureText: true,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Şifre',
-                helperText: 'En az 8 karakter',
-              ),
+              helperText: 'En az 8 karakter',
               validator: Validators.password,
             ),
-            TextFormField(
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Şifre tekrar'),
+            PasswordField(
+              label: 'Şifre tekrar',
               validator: (value) =>
                   value == _password.text ? null : 'Şifreler aynı değil',
-              onFieldSubmitted: (_) => _register(),
+              onSubmitted: _register,
             ),
             if (auth.error != null)
               Text(

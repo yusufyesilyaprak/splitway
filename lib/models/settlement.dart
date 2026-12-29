@@ -25,6 +25,11 @@ class Settlement {
   final double perPerson;
   final List<Transfer> transfers;
 
+  /// Kişinin toplam borcu, yoksa 0.
+  double debtOf(String uid) => transfers
+      .where((transfer) => transfer.from == uid)
+      .fold(0, (sum, transfer) => sum + transfer.amount);
+
   factory Settlement.fromMap(Map<String, dynamic> map) => Settlement(
     total: (map['total'] as num).toDouble(),
     perPerson: (map['perPerson'] as num).toDouble(),

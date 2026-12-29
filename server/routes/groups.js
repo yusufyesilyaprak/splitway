@@ -39,12 +39,12 @@ router.post('/join', async (req, res) => {
   res.json(result);
 });
 
-// Üye çıkarma (sadece grup sahibi).
+// Üye çıkarma: grup sahibi herkesi, üye ise sadece kendini çıkarabilir.
 router.delete('/:id/members/:uid', async (req, res) => {
   const { id, uid } = req.params;
   const { ref, data } = await getGroup(id);
 
-  if (data.ownerId !== req.user.uid) {
+  if (![data.ownerId, uid].includes(req.user.uid)) {
     throw new HttpError(403, 'Bu işlemi sadece grup sahibi yapabilir');
   }
   if (uid === data.ownerId) throw new HttpError(400, 'Grup sahibi gruptan çıkarılamaz');
@@ -53,7 +53,7 @@ router.delete('/:id/members/:uid', async (req, res) => {
   // Ödeme yapmış biri çıkarılırsa hesaplar tutmaz, o yüzden önce harcamaları çözülmeli.
   const paid = await ref.collection('expenses').where('paidBy', '==', uid).limit(1).get();
   if (!paid.empty) {
-    throw new HttpError(409, 'Bu üyenin ödediği harcamalar var. Önce onları silin veya düzenleyin');
+    throw new HttpError(409, 'Bu üyenin ödediği harcamalar var. Önce onlar silinmeli veya düzenlenmeli');
   }
 
   await ref.update(

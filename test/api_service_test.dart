@@ -27,6 +27,11 @@ void main() {
     expect(await api.convertToTry(10, 'TRY'), 10);
   });
 
+  test('uyandırma isteği hata olsa da sessizce biter', () async {
+    final api = service((_) async => throw http.ClientException('yok'));
+    await api.wakeUp();
+  });
+
   test('401: sunucunun mesajıyla ApiException', () {
     final api = service(
       (_) async => http.Response('{"error": "Oturum yok"}', 401),

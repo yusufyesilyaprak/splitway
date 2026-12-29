@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
@@ -14,9 +17,11 @@ import 'screens/auth/auth_gate.dart';
 import 'services/api_service.dart';
 import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
+import 'services/reminder_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   if (useEmulators) {
     await FirebaseAuth.instance.useAuthEmulator(localHost, 9099);
@@ -24,14 +29,17 @@ Future<void> main() async {
   }
 
   final authService = AuthService();
+  final apiService = ApiService(
+    baseUrl: apiBaseUrl,
+    getToken: authService.getIdToken,
+  );
+  unawaited(apiService.wakeUp());
   runApp(
     SplitwayApp(
       authService: authService,
       firestoreService: FirestoreService(),
-      apiService: ApiService(
-        baseUrl: apiBaseUrl,
-        getToken: authService.getIdToken,
-      ),
+      apiService: apiService,
+      reminderService: ReminderService(),
     ),
   );
 }
@@ -43,11 +51,13 @@ class SplitwayApp extends StatelessWidget {
     required this.authService,
     required this.firestoreService,
     required this.apiService,
+    required this.reminderService,
   });
 
   final AuthService authService;
   final FirestoreService firestoreService;
   final ApiService apiService;
+  final ReminderService reminderService;
 
   @override
   Widget build(BuildContext context) {
@@ -55,13 +65,16 @@ class SplitwayApp extends StatelessWidget {
       providers: [
         Provider.value(value: firestoreService),
         Provider.value(value: apiService),
+        Provider.value(value: reminderService),
         ChangeNotifierProvider(
           create: (_) => AuthProvider(authService, firestoreService),
         ),
-        // Oturum değişince grupları yeni kullanıcı için dinler.
+        // Oturum değişince grupları yeni kullanıcı için dinler. E-postası
+        // doğrulanmamış kullanıcıya kurallar izin vermediği için beklenir.
         ChangeNotifierProxyProvider<AuthProvider, GroupProvider>(
-          create: (_) => GroupProvider(firestoreService),
-          update: (_, auth, groups) => groups!..setUser(auth.uid),
+          create: (_) => GroupProvider(firestoreService, reminderService),
+          update: (_, auth, groups) =>
+              groups!..setUser(auth.isEmailVerified ? auth.uid : ''),
         ),
       ],
       child: MaterialApp(

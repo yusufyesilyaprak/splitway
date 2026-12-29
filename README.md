@@ -22,7 +22,7 @@ firestore.rules
 
 ## İlk kurulum
 
-1. [Firebase konsolunda](https://console.firebase.google.com/project/splitway-3a8f6) **Authentication → Email/Password** yöntemini açın ve bir **Firestore** veritabanı oluşturun.
+1. [Firebase konsolunda](https://console.firebase.google.com/project/splitway-3a8f6) **Authentication → Email/Password** yöntemini açın ve bir **Firestore** veritabanı oluşturun. Kayıt olan kullanıcıya doğrulama e-postası gider, bağlantıyı açmadan gruplara giremez.
 2. Güvenlik kurallarını yükleyin: `firebase deploy --only firestore:rules`
 3. *Proje Ayarları → Hizmet Hesapları → Yeni özel anahtar* ile inen dosyayı `server/serviceAccountKey.json` olarak kaydedin. Bu dosya `.gitignore` içindedir, **GitHub'a yüklenmemeli** ve ekip içinde özelden paylaşılmalıdır.
 
@@ -73,7 +73,7 @@ npm --prefix server run start:emulator
 flutter run -d chrome --dart-define=USE_EMULATORS=true
 ```
 
-- `npm --prefix server run seed` örnek verileri yükler: 3 kullanıcı, 1 grup (kod `DEMO26`), 5 yer, 8 harcama. Hesaplar: `ali@test.com`, `ayse@test.com`, `can@test.com`, şifre `test1234`.
+- `npm --prefix server run seed` örnek verileri yükler: 3 kullanıcı, 1 grup (kod `DEMO26`), 5 yer, 8 harcama. Hesaplar: `ali@test.com`, `ayse@test.com`, `can@test.com`, şifre `test1234`, e-postaları doğrulanmış sayılır. Yeni açılan hesabın doğrulama bağlantısı, emülatörün çalıştığı terminale yazılır.
 - `npm --prefix server run test:emulator` güvenlik kurallarını ve sunucuyu uçtan uca dener.
 
 İkisi de emülatördeki eski veriyi siler. Emülatör kapanınca veriler kaybolur.
@@ -91,9 +91,23 @@ Adres değişirse `lib/core/constants.dart` içindeki varsayılanı güncelleyin
 
 Ücretsiz sunucu 15 dakika istek almazsa uykuya geçer ve yaklaşık 1 dakikada uyanır. Demodan 2 dakika önce `/api/health` adresini açın.
 
+## Telefona kurma (APK)
+
+```powershell
+flutter build apk --release --split-per-abi
+```
+
+Çıkan `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` dosyası güncel Android telefonların hepsinde çalışır. Dosyayı telefona gönderip açın, sorulursa "bilinmeyen kaynaklardan yükleme" iznini verin. Uygulama Render'daki sunucuya bağlanır, ek ayar gerekmez.
+
+APK'yı hep aynı bilgisayarda derleyin. İmza bilgisayara özeldir, imzası farklı sürüm eskisinin üstüne kurulmaz.
+
+## Borç hatırlatmaları
+
+Hesapta borcu görünen kişiye 1, 6 ve 24 saat sonra bildirim gelir. 22:00–10:00 arasına düşenler 10:00'a kayar. Bildirimi sunucu göndermez, borçlunun telefonu kendisi zamanlar (`lib/services/reminder_service.dart`). Bu yüzden borç oluştuktan sonra borçlunun uygulamayı en az bir kez açması gerekir. Web'de çalışmaz.
+
 ## Sunucu API
 
-`/api/health` dışındaki her istek `Authorization: Bearer <Firebase ID token>` ister. Hata biçimi: `{ "error": "mesaj" }`
+`/api/health` dışındaki her istek `Authorization: Bearer <Firebase ID token>` ister. Token yoksa veya geçersizse 401, e-posta doğrulanmamışsa 403 döner. Hata biçimi: `{ "error": "mesaj" }`
 
 | Metot | Yol | Cevap | Hatalar |
 |---|---|---|---|
@@ -111,6 +125,6 @@ Adres değişirse `lib/core/constants.dart` içindeki varsayılanı güncelleyin
 - **Frankfurter adresi** `api.frankfurter.dev/v1` oldu.
 - **`flutter_secure_storage` kullanılmadı:** Firebase Auth oturumu kendisi saklar ve token'ı yeniler. Ayrı bir kopya eskir ve fazladan risk olur.
 - **Grup silme sunucuda:** Firestore bir belgeyi silince alt koleksiyonları silmez, yerler ve harcamalar sahipsiz kalırdı.
-- **Harcama ödemiş üye çıkarılamaz (409):** yoksa hesaplaşma tutmaz.
+- **Harcama ödemiş üye çıkarılamaz ve çıkamaz (409):** yoksa hesaplaşma tutmaz. Üyeler gruptan kendileri çıkabilir.
 - **`users` belgesini sadece sahibi okur:** içinde e-posta var. Üye adları grubun `memberNames` alanından gelir.
 - **Flutter projesi `app/` yerine depo kökünde.**

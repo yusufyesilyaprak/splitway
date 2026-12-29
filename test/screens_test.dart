@@ -21,7 +21,10 @@ void main() {
   testWidgets('giriş: doğrulama, hatalı şifre, başarılı giriş ve çıkış', (
     tester,
   ) async {
-    await tester.pumpWidget(fakeApp(auth: FakeAuthService()));
+    final reminders = FakeReminderService();
+    await tester.pumpWidget(
+      fakeApp(auth: FakeAuthService(), reminders: reminders),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Giriş yap'));
@@ -41,9 +44,32 @@ void main() {
 
     await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
+    expect(reminders.cleared, isFalse);
     await tester.tap(find.text('Çıkış yap'));
     await tester.pumpAndSettle();
+    expect(reminders.cleared, isTrue);
     expect(find.text('Giriş yap'), findsOneWidget);
+  });
+
+  testWidgets('e-posta doğrulanmadan gruplar açılmaz', (tester) async {
+    final auth = FakeAuthService(signedIn: true, linkOpened: false);
+    await tester.pumpWidget(fakeApp(auth: auth));
+    await tester.pumpAndSettle();
+    expect(find.text('E-postanızı doğrulayın'), findsOneWidget);
+    expect(find.text('İtalya turu'), findsNothing);
+
+    await tester.tap(find.text('Yeniden gönder'));
+    await tester.pumpAndSettle();
+    expect(auth.sentEmails, 1);
+
+    await tester.tap(find.text('Doğruladım, devam et'));
+    await tester.pumpAndSettle();
+    expect(find.text('E-posta henüz doğrulanmamış'), findsOneWidget);
+
+    auth.linkOpened = true;
+    await tester.tap(find.text('Doğruladım, devam et'));
+    await tester.pumpAndSettle();
+    expect(find.text('İtalya turu'), findsOneWidget);
   });
 
   testWidgets('yer: filtre, gidildi işareti ve ülke seçerek ekleme', (
@@ -128,6 +154,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Can → Ali'), findsOneWidget);
     expect(find.textContaining('bu cihazda yapıldı'), findsOneWidget);
+  });
+
+  testWidgets('borçluya hatırlatma açılışta kurulur ve durdurulabilir', (
+    tester,
+  ) async {
+    final firestore = FakeFirestoreService();
+    // Sadece Ayşe ödemiş: 900 / 3 = Ali'nin borcu 300.
+    firestore.expenses = [firestore.expenses.last];
+    final reminders = FakeReminderService();
+    await tester.pumpWidget(
+      fakeApp(firestore: firestore, reminders: reminders),
+    );
+    await tester.pumpAndSettle();
+    expect(reminders.debts, {'g1': 300});
+
+    await openGroup(tester);
+    // Harcamalar değişince hatırlatma da yeni borca göre güncellenmeli.
+    reminders.debts.clear();
+    await tester.tap(find.text('Harcamalar'));
+    await tester.pumpAndSettle();
+    expect(reminders.debts, {'g1': 300});
+    await tester.tap(find.text('Hesaplaş'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ödedim, bana hatırlatma'));
+    await tester.pumpAndSettle();
+    expect(reminders.stopped, ['g1']);
   });
 
   testWidgets('tablette liste iki sütun olur', (tester) async {

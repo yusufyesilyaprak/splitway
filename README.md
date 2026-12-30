@@ -1,11 +1,10 @@
 # Splitway
 
-Arkadaş grupları için ortak gidilecek yerler listesi, gezi bütçesi ve borç hesaplaşması.
+Arkadaş grupları için ortak gezi bütçesi ve borç hesaplaşması.
 
 ## Neler yapabilir?
 
 - Davet koduyla ortak gezi grubuna katılma
-- Gidilecek yerleri öncelik, not ve ülke bilgisiyle listeleme
 - Farklı para birimlerinde harcama ekleme, tutarı TL'ye çevirme
 - Harcama kategorileri ve kimin ne kadar ödediğini gösteren grafik
 - Alışveriş yapılan dükkânın adını harcamayla birlikte saklama
@@ -76,7 +75,7 @@ npm --prefix server run start:emulator
 flutter run -d chrome --dart-define=USE_EMULATORS=true
 ```
 
-- `npm --prefix server run seed` örnek verileri yükler: 3 kullanıcı, 1 grup (kod `DEMO26`), 5 yer, 8 harcama. Hesaplar: `ali@test.com`, `ayse@test.com`, `can@test.com`, şifre `test1234`, e-postaları doğrulanmış sayılır. Yeni açılan hesabın doğrulama bağlantısı, emülatörün çalıştığı terminale yazılır.
+- `npm --prefix server run seed` örnek verileri yükler: 3 kullanıcı, 1 grup (kod `DEMO26`), 8 harcama. Hesaplar: `ali@test.com`, `ayse@test.com`, `can@test.com`, şifre `test1234`, e-postaları doğrulanmış sayılır. Yeni açılan hesabın doğrulama bağlantısı, emülatörün çalıştığı terminale yazılır.
 - `npm --prefix server run test:emulator` güvenlik kurallarını ve sunucuyu uçtan uca dener.
 
 İkisi de emülatördeki eski veriyi siler. Emülatör kapanınca veriler kaybolur.
@@ -120,14 +119,13 @@ Hesapta borcu görünen kişiye 1, 6 ve 24 saat sonra bildirim gelir. 22:00–10
 | DELETE | `/api/groups/:id` | 204 | 403, 404 |
 | GET | `/api/groups/:id/settlement` | `{ total, perPerson, transfers, paid }` | 403, 404 |
 | GET | `/api/convert?from&to&amount` | `{ from, to, amount, rate, result }` | 400, 502 |
-| GET | `/api/countries?q` | `[{ name, code, currency, flagUrl }]` | 400 |
 
 ## Yol haritasından farklar
 
-- **REST Countries yerine `/api/countries`:** v3.1 kapatıldı, v5 API anahtarı istiyor. Ülke verisi sunucudaki `world-countries` paketinden, bayraklar flagcdn.com'dan gelir. Türkçe arama da çalışır.
+- **Gidilecek yerler listesi kaldırıldı:** uygulama harcama ve hesaplaşmaya odaklanıyor. Ülke araması (REST Countries) da bu yüzden yok.
 - **Frankfurter adresi** `api.frankfurter.dev/v1` oldu.
 - **`flutter_secure_storage` kullanılmadı:** Firebase Auth oturumu kendisi saklar ve token'ı yeniler. Ayrı bir kopya eskir ve fazladan risk olur.
-- **Grup silme sunucuda:** Firestore bir belgeyi silince alt koleksiyonları silmez, yerler ve harcamalar sahipsiz kalırdı.
+- **Grup silme sunucuda:** Firestore bir belgeyi silince alt koleksiyonları silmez, harcamalar sahipsiz kalırdı.
 - **Harcama ödemiş üye çıkarılamaz ve çıkamaz (409):** yoksa hesaplaşma tutmaz. Üyeler gruptan kendileri çıkabilir.
 - **`users` belgesini sadece sahibi okur:** içinde e-posta var. Üye adları ve seçilen avatarlar grubun `memberNames` ve `memberAvatars` alanlarından gelir.
 - **Flutter projesi `app/` yerine depo kökünde.**

@@ -77,14 +77,6 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w700,
         ),
       ),
-      tabBarTheme: const TabBarThemeData(
-        labelColor: Colors.white,
-        unselectedLabelColor: Colors.white70,
-        labelStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        indicatorColor: accent,
-        indicatorSize: TabBarIndicatorSize.tab,
-        dividerColor: Colors.transparent,
-      ),
       cardTheme: CardThemeData(
         color: Colors.white,
         elevation: 2,

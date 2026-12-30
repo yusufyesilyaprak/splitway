@@ -131,14 +131,3 @@ describe('döviz', () => {
   });
 });
 
-describe('ülke arama', () => {
-  test.each(['İtalya', 'italya', 'ITALY'])('%s İtalya’yı bulur', async (q) => {
-    const res = await send('get', `/api/countries?q=${encodeURIComponent(q)}`);
-    expect(res.body[0]).toEqual({
-      name: 'İtalya', code: 'IT', currency: 'EUR', flagUrl: 'https://flagcdn.com/w160/it.png',
-    });
-  });
-  test('tek harf 400', async () => {
-    expect((await send('get', '/api/countries?q=i')).status).toBe(400);
-  });
-});

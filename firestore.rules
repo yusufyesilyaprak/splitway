@@ -14,16 +14,13 @@ rules_version = '2';
 //   memberAvatars: map<uid,string> (isteğe bağlı) -> herkes sadece kendi avatarını değiştirebilir
 //   Katılma, üye çıkarma ve grup silme Express sunucusundan (Admin SDK) yapılır.
 //
-// groups/{groupId}/places/{placeId}       -> üyeler okur ve yazar
-//   name, country, countryCode, currency, flagUrl, note: string
-//   priority: int (1-3), visited: bool, createdBy: uid, createdAt: timestamp
-//
 // groups/{groupId}/expenses/{expenseId}   -> üyeler okur ve ekler,
 //                                            ekleyen veya grup sahibi değiştirir
 //   shop: string (isteğe bağlı, 0-80, dükkân adı)
 //   category: string (isteğe bağlı, listedeki 6 türden biri)
 //   title, currency: string, amount, amountTry: number (> 0)
-//   paidBy: uid (grup üyesi), placeId: string | null
+//   paidBy: uid (grup üyesi)
+//   placeId: string | null (sadece eski sürümün kayıtlarında bulunur)
 //   createdBy: uid, createdAt, date: timestamp
 // ===============================================================
 
@@ -53,10 +50,6 @@ service cloud.firestore {
     function isAmount(value) {
       return value is number && value > 0 && value <= 1000000000;
     }
-    // Alan kümesi birebir aynı olmalı: ne eksik ne fazla.
-    function hasExactly(data, fields) {
-      return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
-    }
     // Aynı liste lib/widgets/avatar.dart içinde de var.
     function isAvatar(value) {
       return value in ['deniz', 'elif', 'mert', 'zeynep', 'kerem',
@@ -79,24 +72,9 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
-    function isValidPlace(data) {
-      return hasExactly(data, ['name', 'country', 'countryCode', 'currency', 'flagUrl',
-                               'note', 'priority', 'visited', 'createdBy', 'createdAt'])
-        && isText(data.name, 1, 80)
-        && isText(data.country, 1, 80)
-        && isText(data.countryCode, 0, 2)
-        && isText(data.currency, 0, 3)
-        && isText(data.flagUrl, 0, 200)
-        && (data.flagUrl == '' || data.flagUrl.matches('^https://flagcdn[.]com/.*'))
-        && isText(data.note, 0, 500)
-        && data.priority is int && data.priority >= 1 && data.priority <= 3
-        && data.visited is bool
-        && data.createdAt is timestamp;
-    }
-
     function isValidExpense(data, groupId) {
       return data.keys().hasAll(['title', 'amount', 'currency', 'amountTry', 'paidBy',
-                                 'placeId', 'createdBy', 'createdAt', 'date'])
+                                 'createdBy', 'createdAt', 'date'])
         && data.keys().hasOnly(['title', 'shop', 'category', 'amount', 'currency', 'amountTry',
                                 'paidBy', 'placeId', 'createdBy', 'createdAt', 'date'])
         && isText(data.title, 1, 80)
@@ -109,7 +87,7 @@ service cloud.firestore {
         && data.currency is string && data.currency.matches('^[A-Z]{3}$')
         && (data.currency != 'TRY' || data.amountTry == data.amount)
         && data.paidBy in groupData(groupId).memberIds
-        && (data.placeId == null || isText(data.placeId, 1, 128))
+        && (!('placeId' in data) || data.placeId == null || isText(data.placeId, 1, 128))
         && data.createdAt is timestamp
         && data.date is timestamp;
     }
@@ -169,17 +147,6 @@ service cloud.firestore {
       );
 
       // delete kuralı yok: silme sunucudan yapılır, alt koleksiyonlar da temizlenir.
-
-      match /places/{placeId} {
-        allow read, delete: if isMember(groupId);
-        allow create: if isMember(groupId)
-          && isValidPlace(request.resource.data)
-          && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.createdAt == request.time;
-        allow update: if isMember(groupId)
-          && isValidPlace(request.resource.data)
-          && unchanged(['createdBy', 'createdAt']);
-      }
 
       match /expenses/{expenseId} {
         function canEdit() {

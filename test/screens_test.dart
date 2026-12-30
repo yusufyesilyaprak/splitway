@@ -95,55 +95,12 @@ void main() {
     expect(find.text('Avatar güncellendi'), findsOneWidget);
   });
 
-  testWidgets('yer: filtre, gidildi işareti ve ülke seçerek ekleme', (
-    tester,
-  ) async {
-    final firestore = FakeFirestoreService();
-    await tester.pumpWidget(
-      fakeApp(
-        firestore: firestore,
-        api: (_) async => json([
-          {'name': 'Fransa', 'code': 'FR', 'currency': 'EUR', 'flagUrl': ''},
-        ]),
-      ),
-    );
-    await openGroup(tester);
-
-    await tester.tap(find.text('Gidildi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Roma'), findsNothing);
-    expect(find.text('Atina'), findsOneWidget);
-
-    await tester.tap(find.byType(Checkbox));
-    await tester.pumpAndSettle();
-    expect(firestore.savedPlaces.single.visited, isFalse);
-
-    await tester.tap(find.text('Yer ekle'));
-    await tester.pumpAndSettle();
-    await tester.enterText(field('Yer adı'), 'Paris');
-    await tester.enterText(field('Ülke'), 'fra');
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Fransa'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Kaydet'));
-    await tester.tap(find.text('Kaydet'));
-    await tester.pumpAndSettle();
-    expect(firestore.savedPlaces.last.countryCode, 'FR');
-    expect(firestore.savedPlaces.last.currency, 'EUR');
-    expect(find.text('Yer kaydedildi'), findsOneWidget);
-  });
-
-  testWidgets('harcama: yer para birimini seçer, tutar TL\'ye çevrilir', (
-    tester,
-  ) async {
+  testWidgets('harcama: seçilen para birimi TL\'ye çevrilir', (tester) async {
     final firestore = FakeFirestoreService();
     await tester.pumpWidget(
       fakeApp(firestore: firestore, api: (_) async => json({'result': 1103.8})),
     );
     await openGroup(tester);
-    await tester.tap(find.text('Harcamalar'));
-    await tester.pumpAndSettle();
     expect(find.text('17.457,15 ₺'), findsOneWidget);
     expect(find.text('Uffizi'), findsOneWidget);
 
@@ -152,10 +109,10 @@ void main() {
     await tester.enterText(field('Başlık'), 'Yemek');
     await tester.tap(find.text('Yemek').last);
     await tester.enterText(field('Dükkân adı (isteğe bağlı)'), 'Trattoria');
-    await tester.ensureVisible(find.text('Yer (isteğe bağlı)'));
-    await tester.tap(find.text('Yer (isteğe bağlı)'));
+    await tester.ensureVisible(find.text('TRY'));
+    await tester.tap(find.text('TRY'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Roma').last);
+    await tester.tap(find.text('EUR').last);
     await tester.pumpAndSettle();
     await tester.enterText(field('Tutar'), '20');
     await tester.pump(const Duration(milliseconds: 600));
@@ -168,16 +125,14 @@ void main() {
     final saved = firestore.savedExpenses.single;
     expect(saved.category, ExpenseCategory.food);
     expect(
-      (saved.shop, saved.currency, saved.amountTry, saved.placeId),
-      ('Trattoria', 'EUR', 1103.8, 'p1'),
+      (saved.shop, saved.currency, saved.amountTry),
+      ('Trattoria', 'EUR', 1103.8),
     );
   });
 
   testWidgets('sunucu kapalıyken hesaplaşma cihazda yapılır', (tester) async {
     await tester.pumpWidget(fakeApp());
     await openGroup(tester);
-    await tester.tap(find.text('Harcamalar'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Hesaplaş'));
     await tester.pumpAndSettle();
     expect(find.byType(SpendingChart), findsOneWidget);
@@ -204,11 +159,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(reminders.debts, {'g1': 300});
 
-    await openGroup(tester);
-    // Harcamalar değişince hatırlatma da yeni borca göre güncellenmeli.
+    // Harcamalar ekranı da hatırlatmayı güncel borca göre kurmalı.
     reminders.debts.clear();
-    await tester.tap(find.text('Harcamalar'));
-    await tester.pumpAndSettle();
+    await openGroup(tester);
     expect(reminders.debts, {'g1': 300});
     await tester.tap(find.text('Hesaplaş'));
     await tester.pumpAndSettle();
@@ -225,8 +178,6 @@ void main() {
     await tester.pumpWidget(fakeApp(firestore: firestore));
     changes.add([first]);
     await openGroup(tester);
-    await tester.tap(find.text('Harcamalar'));
-    await tester.pumpAndSettle();
     final growing = find.descendant(
       of: find.byType(PopIn),
       matching: find.byType(Opacity),
@@ -249,8 +200,8 @@ void main() {
     await tester.pumpWidget(fakeApp());
     await openGroup(tester);
     expect(
-      tester.getTopLeft(find.text('Roma')).dx,
-      lessThan(tester.getTopLeft(find.text('Atina')).dx),
+      tester.getTopLeft(find.text('Otel')).dx,
+      lessThan(tester.getTopLeft(find.text('Müze')).dx),
     );
   });
 }

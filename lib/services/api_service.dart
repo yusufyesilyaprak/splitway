@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../core/exceptions.dart';
-import '../models/country.dart';
 import '../models/settlement.dart';
 
 /// Kendi Express sunucumuza istek atar. Her isteğe Firebase ID token'ı ekler.
@@ -65,16 +64,6 @@ class ApiService {
       timeout: const Duration(seconds: 8),
     );
     return _parse(() => Settlement.fromMap(json as Map<String, dynamic>));
-  }
-
-  Future<List<Country>> searchCountries(String query) async {
-    final json = await _send('GET', '/api/countries', query: {'q': query});
-    return _parse(
-      () => [
-        for (final item in json as List)
-          Country.fromMap(item as Map<String, dynamic>),
-      ],
-    );
   }
 
   // ---------- Ortak yardımcılar ----------

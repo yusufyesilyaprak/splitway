@@ -1,4 +1,4 @@
-// Emülatörü örnek verilerle doldurur: 3 kullanıcı, 1 grup, 5 yer, 8 harcama.
+// Emülatörü örnek verilerle doldurur: 3 kullanıcı, 1 grup, 8 harcama.
 // Önceki emülatör verisini siler. Gerçek projede çalışmayı reddeder.
 const { FieldValue, Timestamp } = require('firebase-admin/firestore');
 
@@ -13,31 +13,20 @@ const PROJECT = process.env.FIREBASE_PROJECT_ID || 'splitway-3a8f6';
 const PASSWORD = 'test1234'; // Sadece emülatördeki sahte hesaplar için
 const USERS = { ali: 'Ali', ayse: 'Ayşe', can: 'Can' };
 
-const flag = (code) => (code ? `https://flagcdn.com/w160/${code.toLowerCase()}.png` : '');
-const place = (name, country, countryCode, currency, priority, note = '', visited = false) => ({
-  name, country, countryCode, currency, priority, note, visited, flagUrl: flag(countryCode),
-});
-const expense = (title, amount, currency, rate, paidBy, day, category, placeId = null, shop = '') => ({
-  title, shop, category, amount, currency, paidBy, placeId,
+const expense = (title, amount, currency, rate, paidBy, day, category, shop = '') => ({
+  title, shop, category, amount, currency, paidBy,
   amountTry: Math.round(amount * rate * 100) / 100,
   date: Timestamp.fromDate(new Date(2026, 11, day)),
 });
 
-const PLACES = {
-  roma: place('Roma', 'İtalya', 'IT', 'EUR', 3, 'Kolezyum biletini önceden al'),
-  floransa: place('Floransa', 'İtalya', 'IT', 'EUR', 2),
-  paris: place('Paris', 'Fransa', 'FR', 'EUR', 2, 'Louvre salı günü kapalı'),
-  londra: place('Londra', 'Birleşik Krallık', 'GB', 'GBP', 1),
-  atina: place('Atina', 'Yunanistan', 'GR', 'EUR', 2, '', true),
-};
 const EXPENSES = [
   expense('Uçak bileti', 9000, 'TRY', 1, 'ali', 1, 'transport'),
-  expense('Otel', 240, 'EUR', 55, 'ayse', 2, 'lodging', 'atina'),
-  expense('Akşam yemeği', 60, 'EUR', 55, 'can', 2, 'food', 'atina', 'Taverna Plaka'),
-  expense('Müze', 45, 'EUR', 55, 'ali', 3, 'activity', 'atina'),
-  expense('Taksi', 20, 'EUR', 55, 'can', 3, 'transport', 'atina'),
+  expense('Otel', 240, 'EUR', 55, 'ayse', 2, 'lodging'),
+  expense('Akşam yemeği', 60, 'EUR', 55, 'can', 2, 'food', 'Taverna Plaka'),
+  expense('Müze', 45, 'EUR', 55, 'ali', 3, 'activity'),
+  expense('Taksi', 20, 'EUR', 55, 'can', 3, 'transport'),
   expense('Kahvaltı', 750.5, 'TRY', 1, 'ayse', 4, 'food'),
-  expense('Feribot', 90, 'EUR', 55, 'ali', 4, 'transport', 'atina'),
+  expense('Feribot', 90, 'EUR', 55, 'ali', 4, 'transport'),
   expense('Market', 1249.99, 'TRY', 1, 'can', 5, 'shopping'),
 ];
 
@@ -59,9 +48,6 @@ async function seed() {
     memberIds: Object.keys(USERS), memberNames: USERS, createdAt,
   });
   const batch = db.batch();
-  for (const [id, data] of Object.entries(PLACES)) {
-    batch.set(group.collection('places').doc(id), { ...data, createdBy: 'ali', createdAt });
-  }
   for (const data of EXPENSES) {
     batch.set(group.collection('expenses').doc(), { ...data, createdBy: data.paidBy, createdAt });
   }

@@ -13,7 +13,6 @@ class Expense {
     required this.currency,
     required this.amountTry,
     required this.paidBy,
-    this.placeId,
     required this.createdBy,
     required this.date,
   });
@@ -31,9 +30,6 @@ class Expense {
   /// Kaydedildiği andaki kurla TL karşılığı. Kur sonradan değişse de sabit kalır.
   final double amountTry;
   final String paidBy;
-
-  /// Hangi geziye ait olduğu (isteğe bağlı).
-  final String? placeId;
   final String createdBy;
   final DateTime date;
 
@@ -46,7 +42,6 @@ class Expense {
     currency: map['currency'] as String? ?? 'TRY',
     amountTry: (map['amountTry'] as num?)?.toDouble() ?? 0,
     paidBy: map['paidBy'] as String? ?? '',
-    placeId: map['placeId'] as String?,
     createdBy: map['createdBy'] as String? ?? '',
     date: (map['date'] as Timestamp?)?.toDate() ?? DateTime(2000),
   );
@@ -59,7 +54,6 @@ class Expense {
     'currency': currency,
     'amountTry': amountTry,
     'paidBy': paidBy,
-    'placeId': placeId,
     'createdBy': createdBy,
     'date': Timestamp.fromDate(date),
   };
@@ -74,7 +68,6 @@ class Expense {
         currency: currency,
         amountTry: amountTry ?? this.amountTry,
         paidBy: paidBy,
-        placeId: placeId,
         createdBy: createdBy,
         date: date,
       );

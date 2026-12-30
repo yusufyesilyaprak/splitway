@@ -6,7 +6,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/exceptions.dart';
 import '../models/expense.dart';
 import '../models/group.dart';
-import '../models/place.dart';
 
 /// Firestore'a doğrudan giden bütün okuma ve yazmalar.
 /// Yetki kontrolü `firestore.rules` dosyasındadır.
@@ -18,8 +17,6 @@ class FirestoreService {
 
   CollectionReference<Map<String, dynamic>> get _groups =>
       _db.collection('groups');
-  CollectionReference<Map<String, dynamic>> _places(String groupId) =>
-      _groups.doc(groupId).collection('places');
   CollectionReference<Map<String, dynamic>> _expenses(String groupId) =>
       _groups.doc(groupId).collection('expenses');
 
@@ -104,26 +101,6 @@ class FirestoreService {
     final random = Random.secure();
     return List.generate(6, (_) => chars[random.nextInt(chars.length)]).join();
   }
-
-  // ---------- Yerler ----------
-
-  Stream<List<Place>> watchPlaces(String groupId) => _watch(
-    _places(groupId),
-    Place.fromMap,
-    // Gidilecekler önce, kendi içinde önceliği yüksek olan üstte.
-    (a, b) {
-      if (a.visited != b.visited) return a.visited ? 1 : -1;
-      if (a.priority != b.priority) return b.priority.compareTo(a.priority);
-      return a.name.compareTo(b.name);
-    },
-  );
-
-  /// Yeni yeri ekler, id'si olanı günceller.
-  Future<void> savePlace(String groupId, Place place) =>
-      _save(_places(groupId), place.id, place.toMap());
-
-  Future<void> deletePlace(String groupId, String placeId) =>
-      _guard(() => _places(groupId).doc(placeId).delete());
 
   // ---------- Harcamalar ----------
 

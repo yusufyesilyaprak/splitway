@@ -8,7 +8,6 @@ import '../../core/exceptions.dart';
 import '../../models/expense.dart';
 import '../../models/expense_category.dart';
 import '../../models/group.dart';
-import '../../models/place.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/firestore_service.dart';
@@ -42,13 +41,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   late String _currency = widget.expense?.currency ?? 'TRY';
   late String _paidBy =
       widget.expense?.paidBy ?? context.read<AuthProvider>().uid;
-  late String? _placeId = widget.expense?.placeId;
   late ExpenseCategory _category =
       widget.expense?.category ?? ExpenseCategory.other;
   late DateTime _date = widget.expense?.date ?? DateTime.now();
-  late final Stream<List<Place>> _places = context
-      .read<FirestoreService>()
-      .watchPlaces(widget.group.id);
 
   Timer? _debounce;
   String? _preview;
@@ -94,17 +89,6 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     }
   }
 
-  void _onPlaceChanged(String? id, List<Place> places) {
-    setState(() => _placeId = id);
-    // Yeni harcamada, seçilen ülkenin para birimini öner.
-    final currency = places.where((p) => p.id == id).firstOrNull?.currency;
-    if (widget.expense == null &&
-        _amount.text.isEmpty &&
-        supportedCurrencies.contains(currency)) {
-      setState(() => _currency = currency!);
-    }
-  }
-
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -143,7 +127,6 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           currency: _currency,
           amountTry: amountTry,
           paidBy: _paidBy,
-          placeId: _placeId,
           createdBy: old?.createdBy ?? uid,
           date: _date,
         ),
@@ -188,7 +171,6 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 hintText: 'Alışveriş yaptığınız yer',
               ),
             ),
-            _buildPlaceField(),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 12,
@@ -212,8 +194,6 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 Expanded(
                   flex: 2,
                   child: DropdownButtonFormField<String>(
-                    // Yer seçilince para birimi değişebilir, key alanı yeniler.
-                    key: ValueKey(_currency),
                     initialValue: _currency,
                     isExpanded: true,
                     borderRadius: BorderRadius.circular(16),
@@ -291,28 +271,5 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           onSelected: (_) => setState(() => _category = category),
         ),
     ],
-  );
-
-  Widget _buildPlaceField() => StreamBuilder<List<Place>>(
-    stream: _places,
-    builder: (context, snapshot) {
-      final places = snapshot.data ?? const [];
-      // Seçili yer sonradan silinmişse alan boş görünür.
-      final exists = places.any((place) => place.id == _placeId);
-      return DropdownButtonFormField<String?>(
-        key: ValueKey(places.length),
-        initialValue: exists ? _placeId : null,
-        isExpanded: true,
-        borderRadius: BorderRadius.circular(16),
-        menuMaxHeight: 360,
-        decoration: const InputDecoration(labelText: 'Yer (isteğe bağlı)'),
-        items: [
-          const DropdownMenuItem(child: Text('Seçilmedi')),
-          for (final place in places)
-            DropdownMenuItem(value: place.id, child: Text(place.name)),
-        ],
-        onChanged: (id) => _onPlaceChanged(id, places),
-      );
-    },
   );
 }

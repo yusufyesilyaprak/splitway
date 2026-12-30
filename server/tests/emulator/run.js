@@ -39,12 +39,8 @@ async function call(uid, method, url, body) {
   return { status: res.status, body: res.status === 204 ? null : await res.json() };
 }
 
-const newPlace = (uid) => ({
-  name: 'Oslo', country: 'Norveç', countryCode: 'NO', currency: 'NOK', note: '', priority: 1,
-  flagUrl: 'https://flagcdn.com/w160/no.png', visited: false, createdBy: uid, createdAt: serverTimestamp(),
-});
 const newExpense = (uid) => ({
-  title: 'Kahve', amount: 100, currency: 'TRY', amountTry: 100, paidBy: uid, placeId: null,
+  title: 'Kahve', amount: 100, currency: 'TRY', amountTry: 100, paidBy: uid,
   createdBy: uid, createdAt: serverTimestamp(), date: Timestamp.now(),
 });
 const newGroup = (uid) => ({
@@ -57,7 +53,7 @@ const firstExpenseOf = async (uid, creator) =>
   (await getDocs(query(expensesOf(uid), where('createdBy', '==', creator)))).docs[0].ref;
 
 // ---------- Kurallar: okuma ----------
-test('üye grubu, yerleri ve harcamaları okur', async () => {
+test('üye grubu ve harcamaları okur', async () => {
   await assertSucceeds(getDoc(groupRef('ayse')));
   const groups = query(collection(as('ayse'), 'groups'), where('memberIds', 'array-contains', 'ayse'));
   assert.equal((await assertSucceeds(getDocs(groups))).size, 1);
@@ -68,7 +64,6 @@ test('yabancı ve oturumsuz kişi hiçbir şey okuyamaz', async () => {
     await assertFails(getDoc(doc(f, 'groups/demo')));
     await assertFails(getDocs(collection(f, 'groups')));
     await assertFails(getDocs(query(collection(f, 'groups'), where('inviteCode', '==', 'DEMO26'))));
-    await assertFails(getDocs(collection(f, 'groups/demo/places')));
     await assertFails(getDocs(collection(f, 'groups/demo/expenses')));
     await assertFails(getDocs(collectionGroup(f, 'expenses')));
     await assertFails(getDoc(doc(f, 'users/ali')));
@@ -77,7 +72,6 @@ test('yabancı ve oturumsuz kişi hiçbir şey okuyamaz', async () => {
 test('e-postası doğrulanmamış üye gruba erişemez, sadece kendi profilini görür', async () => {
   const f = as('ayse', false);
   await assertFails(getDoc(doc(f, 'groups/demo')));
-  await assertFails(getDocs(collection(f, 'groups/demo/places')));
   await assertFails(getDocs(collection(f, 'groups/demo/expenses')));
   await assertFails(addDoc(collection(f, 'groups'), newGroup('ayse')));
   await assertSucceeds(getDoc(doc(f, 'users/ayse')));
@@ -159,27 +153,18 @@ test('grup adını sahip, üye adını sadece kendisi değiştirir', async () =>
   await assertFails(updateDoc(groupRef('ayse'), { 'memberNames.ayse': deleteField() }));
 });
 
-// ---------- Kurallar: yerler ve harcamalar ----------
-test('yer: üye ekler, günceller, siler; bozuk veri reddedilir', async () => {
-  const places = collection(as('can'), 'groups/demo/places');
-  const ref = await assertSucceeds(addDoc(places, newPlace('can')));
-  await assertSucceeds(updateDoc(ref, { visited: true }));
-  await assertFails(updateDoc(ref, { priority: 9 }));
-  await assertFails(updateDoc(ref, { note: 'x'.repeat(501) }));
-  await assertFails(updateDoc(ref, { createdBy: 'ali' }));
-  await assertFails(updateDoc(ref, { flagUrl: 'https://kotu.example/takip.png' }));
-  await assertFails(addDoc(places, newPlace('ali')));
-  await assertFails(addDoc(collection(as('yabanci'), 'groups/demo/places'), newPlace('yabanci')));
-  await assertSucceeds(deleteDoc(ref));
-});
+// ---------- Kurallar: harcamalar ----------
 test('harcama: bozuk veri reddedilir', async () => {
   await assertSucceeds(addDoc(expensesOf('can'), newExpense('can'))); // Dükkân adı olmayan eski sürüm
   const ref = await assertSucceeds(addDoc(expensesOf('can'), { ...newExpense('can'), shop: 'Zara', category: 'shopping' }));
   await assertSucceeds(updateDoc(ref, { shop: '' }));
+  // Eski sürüm yer alanını hâlâ gönderir, o kayıtlar da düzenlenebilmeli.
+  const old = await assertSucceeds(addDoc(expensesOf('can'), { ...newExpense('can'), placeId: 'p1' }));
+  await assertSucceeds(updateDoc(old, { title: 'Çay' }));
   await assertFails(updateDoc(ref, { shop: 'x'.repeat(81) }));
   for (const wrong of [
     { amount: -5, amountTry: -5 }, { amount: 0, amountTry: 0 }, { amount: '100' }, { amountTry: 1 },
-    { paidBy: 'yabanci' }, { createdBy: 'ali' }, { title: '' }, { shop: 5 }, { category: 'yok' }, { category: 1 }, { currency: 'try' }, { fazladan: 1 },
+    { paidBy: 'yabanci' }, { createdBy: 'ali' }, { title: '' }, { shop: 5 }, { category: 'yok' }, { category: 1 }, { placeId: 5 }, { currency: 'try' }, { fazladan: 1 },
     { createdAt: Timestamp.fromDate(new Date(2020, 1, 1)) },
   ]) {
     await assertFails(addDoc(expensesOf('can'), { ...newExpense('can'), ...wrong }));
@@ -223,12 +208,10 @@ test('sunucu: üye çıkarma yetkisi ve ödeme kontrolü', async () => {
   assert.equal((await call('can', 'DELETE', '/api/groups/demo/members/can')).status, 204);
   await assertFails(getDoc(groupRef('can')));
 });
-test('sunucu: grup silinince alt koleksiyonlar da silinir', async () => {
+test('sunucu: grup silinince harcamalar da silinir', async () => {
   assert.equal((await call('ayse', 'DELETE', '/api/groups/demo')).status, 403);
   assert.equal((await call('ali', 'DELETE', '/api/groups/demo')).status, 204);
-  for (const name of ['places', 'expenses']) {
-    assert.equal((await db.collection(`groups/demo/${name}`).get()).size, 0);
-  }
+  assert.equal((await db.collection('groups/demo/expenses').get()).size, 0);
 });
 test('sunucu: gerçek Frankfurter kuru', async () => {
   const { status, body } = await call('ali', 'GET', '/api/convert?from=EUR&to=TRY&amount=20');

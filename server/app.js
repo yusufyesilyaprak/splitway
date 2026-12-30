@@ -15,7 +15,6 @@ app.use('/api', verifyToken);
 app.use('/api/groups', require('./routes/groups'));
 app.use('/api/groups', require('./routes/settlement'));
 app.use('/api/convert', require('./routes/convert'));
-app.use('/api/countries', require('./routes/countries'));
 
 app.use((req, res) => res.status(404).json({ error: 'Adres bulunamadı' }));
 

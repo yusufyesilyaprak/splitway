@@ -9,7 +9,6 @@ import 'package:splitway/main.dart';
 import 'package:splitway/models/expense.dart';
 import 'package:splitway/models/expense_category.dart';
 import 'package:splitway/models/group.dart';
-import 'package:splitway/models/place.dart';
 import 'package:splitway/models/settlement.dart';
 import 'package:splitway/services/api_service.dart';
 import 'package:splitway/services/auth_service.dart';
@@ -77,25 +76,6 @@ class FakeFirestoreService extends Fake implements FirestoreService {
     memberIds: ['ali', 'ayse', 'can'],
     memberNames: {'ali': 'Ali', 'ayse': 'Ayşe', 'can': 'Can'},
   );
-  final places = [
-    const Place(
-      id: 'p1',
-      name: 'Roma',
-      country: 'İtalya',
-      countryCode: 'IT',
-      currency: 'EUR',
-      note: 'Kolezyum biletini önceden al',
-      priority: 3,
-      createdBy: 'ali',
-    ),
-    const Place(
-      id: 'p2',
-      name: 'Atina',
-      country: 'Yunanistan',
-      visited: true,
-      createdBy: 'ayse',
-    ),
-  ];
   var expenses = [
     Expense(
       id: 'e1',
@@ -124,7 +104,6 @@ class FakeFirestoreService extends Fake implements FirestoreService {
 
   /// Verilirse harcamalar bu akıştan gelir.
   Stream<List<Expense>>? expenseChanges;
-  final savedPlaces = <Place>[];
   final avatar = StreamController<String?>();
   final savedExpenses = <Expense>[];
 
@@ -138,15 +117,10 @@ class FakeFirestoreService extends Fake implements FirestoreService {
   @override
   Stream<List<Group>> watchMyGroups(String uid) => Stream.value([group]);
   @override
-  Stream<List<Place>> watchPlaces(String groupId) => Stream.value(places);
-  @override
   Stream<List<Expense>> watchExpenses(String groupId) =>
       expenseChanges ?? Stream.value(expenses);
   @override
   Future<List<Expense>> getExpenses(String groupId) async => expenses;
-  @override
-  Future<void> savePlace(String groupId, Place place) async =>
-      savedPlaces.add(place);
   @override
   Future<void> saveExpense(String groupId, Expense expense) async =>
       savedExpenses.add(expense);

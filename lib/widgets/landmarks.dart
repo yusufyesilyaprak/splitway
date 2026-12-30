@@ -11,38 +11,18 @@ enum Landmark {
   hagiaSophia(_drawHagiaSophia),
   pisa(_drawPisa),
   galata(_drawGalata),
-  cappadocia(_drawCappadocia),
-  // Aşağıdakiler sadece yer kartlarında kullanılır.
-  bigBen(_drawBigBen),
-  parthenon(_drawParthenon),
-  skyline(_drawSkyline);
+  cappadocia(_drawCappadocia);
 
   const Landmark(this._draw);
 
   /// Yapıyı 1 birim yüksekliğinde çizer. (0, 0) tabanın ortasıdır.
   final void Function(Canvas canvas, Paint fill, Paint cut) _draw;
 
-  /// Grup kapaklarında ve zeminde sırayla kullanılan yapılar.
-  static const backdrop = [eiffel, hagiaSophia, pisa, galata, cappadocia];
-
   /// Aynı id her zaman aynı yapıyı alır, böylece grup hep tanınır.
   static Landmark of(String id) {
     final sum = id.codeUnits.fold(0, (total, unit) => total + unit);
-    return backdrop[sum % backdrop.length];
+    return values[sum % values.length];
   }
-
-  /// Yerin kapağı: ülkenin simge yapısı, bilinmiyorsa şehir silueti.
-  static Landmark ofPlace(String name, String countryCode) =>
-      switch (countryCode) {
-        'FR' => eiffel,
-        'IT' => pisa,
-        'GB' => bigBen,
-        'GR' => parthenon,
-        // İlk harf aranmaz: "İ" küçük harfe çevrilince beklendiği gibi çıkmaz.
-        'TR' when name.contains('stanbul') => hagiaSophia,
-        'TR' when RegExp('apadokya|öreme|evşehir').hasMatch(name) => cappadocia,
-        _ => skyline,
-      };
 
   void paint(Canvas canvas, Offset base, double height, Color color) {
     canvas.save();
@@ -215,53 +195,6 @@ void _drawCappadocia(Canvas canvas, Paint fill, Paint cut) {
   );
 }
 
-void _drawBigBen(Canvas canvas, Paint fill, Paint cut) {
-  canvas.drawRect(const Rect.fromLTRB(-0.09, -0.72, 0.09, 0), fill);
-  canvas.drawRect(const Rect.fromLTRB(-0.115, -0.74, 0.115, -0.52), fill);
-  canvas.drawPath(_polygon([(-0.1, -0.74), (0, -0.96), (0.1, -0.74)]), fill);
-  canvas.drawRect(const Rect.fromLTRB(-0.006, -1, 0.006, -0.94), fill);
-  // Saat: kadran, akrep ve yelkovan
-  canvas.drawCircle(const Offset(0, -0.63), 0.075, cut);
-  canvas.drawRect(const Rect.fromLTRB(-0.007, -0.69, 0.007, -0.63), fill);
-  canvas.drawRect(const Rect.fromLTRB(0, -0.637, 0.045, -0.623), fill);
-  for (var i = -1; i <= 1; i++) {
-    for (final y in [-0.34, -0.18, -0.02]) {
-      _arch(canvas, cut, i * 0.05, y, 0.022, 0.12);
-    }
-  }
-}
-
-void _drawParthenon(Canvas canvas, Paint fill, Paint cut) {
-  canvas.drawRect(const Rect.fromLTRB(-0.58, -0.05, 0.58, 0), fill);
-  canvas.drawRect(const Rect.fromLTRB(-0.54, -0.09, 0.54, -0.05), fill);
-  canvas.drawRect(const Rect.fromLTRB(-0.53, -0.56, 0.53, -0.47), fill);
-  canvas.drawPath(_polygon([(-0.56, -0.56), (0, -0.76), (0.56, -0.56)]), fill);
-  canvas.drawPath(_polygon([(-0.34, -0.59), (0, -0.71), (0.34, -0.59)]), cut);
-  for (var i = 0; i < 8; i++) {
-    final x = -0.47 + i * 0.94 / 7;
-    canvas.drawRect(Rect.fromLTRB(x - 0.035, -0.47, x + 0.035, -0.09), fill);
-  }
-}
-
-/// Belirli bir yapısı olmayan yerler için binalar.
-void _drawSkyline(Canvas canvas, Paint fill, Paint cut) {
-  for (final (left, right, top) in [
-    (-0.56, -0.36, 0.42),
-    (-0.34, -0.16, 0.66),
-    (-0.14, 0.08, 0.9),
-    (0.1, 0.3, 0.54),
-    (0.32, 0.54, 0.74),
-  ]) {
-    canvas.drawRect(Rect.fromLTRB(left, -top, right, 0), fill);
-    for (var y = 0.08; y < top - 0.08; y += 0.12) {
-      for (final x in [left + 0.055, right - 0.055]) {
-        canvas.drawRect(Rect.fromLTRB(x - 0.02, -y - 0.05, x + 0.02, -y), cut);
-      }
-    }
-  }
-  canvas.drawRect(const Rect.fromLTRB(-0.035, -1, -0.025, -0.9), fill);
-}
-
 /// Gökyüzü, bulutlar ve sağda silik bir simge yapı.
 class SkyScene extends StatelessWidget {
   const SkyScene(this.landmark, {super.key, this.sunset = false});
@@ -311,8 +244,8 @@ class _SkyPainter extends CustomPainter {
         );
       }
       // Uzaktaki yapılar
-      final next = Landmark.backdrop[(landmark.index + 1) % 5];
-      final other = Landmark.backdrop[(landmark.index + 3) % 5];
+      final next = Landmark.values[(landmark.index + 1) % 5];
+      final other = Landmark.values[(landmark.index + 3) % 5];
       final far = Colors.white.withValues(alpha: 0.35);
       next.paint(canvas, Offset(height * 0.36, height), height * 0.5, far);
       if (width > height * 2) {
@@ -411,7 +344,7 @@ class _BackgroundPainter extends CustomPainter {
     final step = tall * 0.95;
     final color = AppTheme.primary.withValues(alpha: 0.13);
     for (var i = 0; i * step < width + step; i++) {
-      Landmark.backdrop[i % Landmark.backdrop.length].paint(
+      Landmark.values[i % Landmark.values.length].paint(
         canvas,
         Offset(step * (i + 0.35), height),
         // Bir büyük bir küçük, düz bir sıra gibi durmasın.

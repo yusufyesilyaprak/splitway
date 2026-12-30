@@ -22,16 +22,16 @@ import 'expense_form_screen.dart';
 import 'settlement_screen.dart';
 
 /// Harcama listesi ve toplam.
-class ExpensesTab extends StatefulWidget {
-  const ExpensesTab({super.key, required this.group});
+class ExpenseList extends StatefulWidget {
+  const ExpenseList({super.key, required this.group});
 
   final Group group;
 
   @override
-  State<ExpensesTab> createState() => _ExpensesTabState();
+  State<ExpenseList> createState() => _ExpenseListState();
 }
 
-class _ExpensesTabState extends State<ExpensesTab> {
+class _ExpenseListState extends State<ExpenseList> {
   late final FirestoreService _firestore = context.read();
   late Stream<List<Expense>> _expenses = _watch();
 
@@ -84,7 +84,6 @@ class _ExpensesTabState extends State<ExpensesTab> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'expenses',
         onPressed: _openForm,
         icon: const Icon(Icons.add),
         label: const Text('Harcama ekle'),

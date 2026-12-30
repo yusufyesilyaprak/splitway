@@ -13,11 +13,10 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/landmarks.dart';
 import '../../widgets/member_avatar.dart';
 import '../../widgets/scene_app_bar.dart';
-import '../expenses/expenses_tab.dart';
-import '../places/places_tab.dart';
+import '../expenses/expense_list.dart';
 import 'members_screen.dart';
 
-/// Grubun içi: gidilecek yerler ve harcamalar sekmeleri.
+/// Grubun içi: üyeler, davet kodu ve harcamalar.
 ///
 /// Grubun kendisi değil id'si alınır, güncel hali [GroupProvider]'dan okunur.
 /// Böylece ad veya üyeler değişince ekran kendiliğinden yenilenir.
@@ -53,8 +52,7 @@ class GroupDetailScreen extends StatelessWidget {
     final confirmed = await confirmDelete(
       context,
       title: 'Grup silinsin mi?',
-      message:
-          '"${group.name}" bütün yerleri ve harcamalarıyla kalıcı olarak silinecek.',
+      message: '"${group.name}" bütün harcamalarıyla kalıcı olarak silinecek.',
     );
     if (!confirmed || !context.mounted) return;
     final ok = await runWithMessage(context, () => api.deleteGroup(group.id));
@@ -95,66 +93,52 @@ class GroupDetailScreen extends StatelessWidget {
     }
     final isOwner = group.isOwner(context.watch<AuthProvider>().uid);
 
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: SceneAppBar(
-          title: group.name,
-          landmark: Landmark.of(group.id),
-          actions: [
-            TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              onPressed: () => _copyCode(context, group),
-              icon: const Icon(Icons.copy, size: 18),
-              label: Text(group.inviteCode),
-            ),
-            PopupMenuButton<VoidCallback>(
-              onSelected: (action) => action(),
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => MembersScreen(groupId: groupId),
-                    ),
+    return Scaffold(
+      appBar: SceneAppBar(
+        title: group.name,
+        landmark: Landmark.of(group.id),
+        actions: [
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            onPressed: () => _copyCode(context, group),
+            icon: const Icon(Icons.copy, size: 18),
+            label: Text(group.inviteCode),
+          ),
+          PopupMenuButton<VoidCallback>(
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => MembersScreen(groupId: groupId),
                   ),
-                  child: const Text('Üyeler'),
                 ),
-                if (isOwner) ...[
-                  PopupMenuItem(
-                    value: () => _rename(context, group),
-                    child: const Text('Adını değiştir'),
-                  ),
-                  PopupMenuItem(
-                    value: () => _delete(context, group),
-                    child: const Text('Grubu sil'),
-                  ),
-                ] else
-                  PopupMenuItem(
-                    value: () => _leave(context, group),
-                    child: const Text('Gruptan çık'),
-                  ),
-              ],
-            ),
-          ],
-          tabBar: const TabBar(
-            tabs: [
-              Tab(text: 'Gidilecekler'),
-              Tab(text: 'Harcamalar'),
+                child: const Text('Üyeler'),
+              ),
+              if (isOwner) ...[
+                PopupMenuItem(
+                  value: () => _rename(context, group),
+                  child: const Text('Adını değiştir'),
+                ),
+                PopupMenuItem(
+                  value: () => _delete(context, group),
+                  child: const Text('Grubu sil'),
+                ),
+              ] else
+                PopupMenuItem(
+                  value: () => _leave(context, group),
+                  child: const Text('Gruptan çık'),
+                ),
             ],
           ),
-          child: AvatarStack(group: group),
-        ),
-        body: LandmarkBackground(
-          child: TabBarView(
-            children: [
-              // Kendi messenger'ları sayesinde mesajlar "ekle" butonunun üstüne
-              // binmez, butonu yukarı iter.
-              ScaffoldMessenger(child: PlacesTab(groupId: groupId)),
-              ScaffoldMessenger(child: ExpensesTab(group: group)),
-            ],
-          ),
-        ),
+        ],
+        child: AvatarStack(group: group),
+      ),
+      body: LandmarkBackground(
+        // Kendi messenger'ı sayesinde mesajlar "ekle" butonunun üstüne
+        // binmez, butonu yukarı iter.
+        child: ScaffoldMessenger(child: ExpenseList(group: group)),
       ),
     );
   }

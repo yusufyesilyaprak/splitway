@@ -66,7 +66,7 @@ router.delete('/:id/members/:uid', async (req, res) => {
   res.status(204).end();
 });
 
-// Grubu alt koleksiyonlarıyla (places, expenses) birlikte siler. Firestore bir belge
+// Grubu alt koleksiyonuyla (expenses) birlikte siler. Firestore bir belge
 // silinince alt koleksiyonları silmediği için istemci yerine sunucuda yapılır.
 router.delete('/:id', async (req, res) => {
   const { ref, data } = await getGroup(req.params.id);

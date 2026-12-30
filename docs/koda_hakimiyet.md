@@ -8,7 +8,7 @@ Hocanın değerlendirme kriterlerinin koddaki yerleri ve sorabileceği sorular. 
 |---|---|
 | Arayüz ve ekran uyumu | `core/app_theme.dart`, `widgets/responsive.dart` (700 pikselden genişte iki sütun) |
 | Modüler yapı, OOP | `models/`, `core/exceptions.dart` (soyut sınıf ve kalıtım), `widgets/` |
-| State ve ekranlar arası iletişim | `providers/`, `screens/places/places_tab.dart` (`setState`, callback, `push<bool>` sonucu) |
+| State ve ekranlar arası iletişim | `providers/`, `screens/expenses/expense_list.dart` (`setState`, callback, `push<bool>` sonucu) |
 | Form doğrulama | `utils/validators.dart`, `screens/expenses/expense_form_screen.dart` |
 | Kimlik doğrulama | `services/auth_service.dart`, `providers/auth_provider.dart`, `screens/auth/` |
 | Kalıcı veri, CRUD | `services/firestore_service.dart` |
@@ -59,7 +59,7 @@ onTap: () => Navigator.push(
 
 #### 3. Formu açıp sonucunu bekleme
 
-`lib/screens/expenses/expenses_tab.dart`, `_openForm`
+`lib/screens/expenses/expense_list.dart`, `_openForm`
 
 ```dart
 Future<void> _openForm([Expense? expense]) async {
@@ -165,7 +165,6 @@ app.use('/api', verifyToken);
 app.use('/api/groups', require('./routes/groups'));
 app.use('/api/groups', require('./routes/settlement'));
 app.use('/api/convert', require('./routes/convert'));
-app.use('/api/countries', require('./routes/countries'));
 ```
 
 `server/routes/convert.js`, `getRate` kuru dış servisten çeker:
@@ -265,7 +264,6 @@ factory Expense.fromMap(String id, Map<String, dynamic> map) => Expense(
   currency: map['currency'] as String? ?? 'TRY',
   amountTry: (map['amountTry'] as num?)?.toDouble() ?? 0,
   paidBy: map['paidBy'] as String? ?? '',
-  placeId: map['placeId'] as String?,
   createdBy: map['createdBy'] as String? ?? '',
   date: (map['date'] as Timestamp?)?.toDate() ?? DateTime(2000),
 );
@@ -370,7 +368,7 @@ for (final slice in visible) {
 
 #### 18. Yeni harcamanın animasyonu
 
-`lib/screens/expenses/expenses_tab.dart`, `_watch`
+`lib/screens/expenses/expense_list.dart`, `_watch`
 
 ```dart
 final ids = {for (final expense in expenses) expense.id};
